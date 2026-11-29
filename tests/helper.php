@@ -39,7 +39,7 @@ class qtype_aitext_test_helper extends question_test_helper {
      * @return array
      */
     public function get_test_questions() {
-        return ['editor', 'plain', 'monospaced', 'responsetemplate', 'noinline'];
+        return ['editor', 'plain', 'monospaced', 'responsetemplate'];
     }
     /**
      * Make an aitext question for testing
@@ -178,16 +178,6 @@ class qtype_aitext_test_helper extends question_test_helper {
         $q = $this->initialise_aitext_question();
         $q->responsetemplate = 'Once upon a time';
         $q->responsetemplateformat = FORMAT_HTML;
-        return $q;
-    }
-
-    /**
-     * Makes an aitext question without an online text editor.
-     * @return qtype_aitext_question
-     */
-    public function make_aitext_question_noinline() {
-        $q = $this->initialise_aitext_question();
-        $q->responseformat = 'noinline';
         return $q;
     }
 

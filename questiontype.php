@@ -174,7 +174,10 @@ class qtype_aitext extends question_type {
     protected function initialise_question_instance(question_definition $question, $questiondata) {
         parent::initialise_question_instance($question, $questiondata);
         /**@var qtype_aitext_question  $question */
-        $question->responseformat = $questiondata->options->responseformat;
+        // The 'noinline' format was removed and has no renderer. Questions from old
+        // versions, backups or Moodle XML files may still use it, so treat it as plain text.
+        $question->responseformat = $questiondata->options->responseformat === 'noinline'
+            ? 'plain' : $questiondata->options->responseformat;
         $question->responsefieldlines = $questiondata->options->responsefieldlines;
         $question->minwordlimit = $questiondata->options->minwordlimit;
         $question->maxwordlimit = $questiondata->options->maxwordlimit;
