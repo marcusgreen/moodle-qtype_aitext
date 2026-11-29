@@ -195,4 +195,33 @@ final class question_type_test extends \advanced_testcase {
             $DB->count_records('qtype_aitext_sampleresponses', ['question' => $question->id])
         );
     }
+
+    /**
+     * Test the exemplar survives a Moodle XML export and import.
+     *
+     * @covers ::export_to_xml
+     * @covers ::import_from_xml
+     */
+    public function test_xml_round_trip_includes_exemplar(): void {
+        global $CFG, $DB;
+        require_once($CFG->libdir . '/xmlize.php');
+        require_once($CFG->dirroot . '/question/format/xml/format.php');
+        $this->resetAfterTest();
+        $this->setAdminUser();
+
+        $generator = $this->getDataGenerator()->get_plugin_generator('core_question');
+        $category = $generator->create_question_category();
+        $question = $generator->create_question('aitext', 'plain', ['category' => $category->id]);
+        $exemplar = "Frogs are amphibians.\nThey lay eggs in water & ponds.";
+        $DB->set_field('qtype_aitext', 'exemplar', $exemplar, ['questionid' => $question->id]);
+
+        $questiondata = \question_bank::load_question_data($question->id);
+        $xml = (new \qformat_xml())->writequestion($questiondata);
+        $this->assertStringContainsString('<exemplar>', $xml);
+
+        // Moodle 5.1 deprecated xmlize() in favour of \core\xml_parser, which 4.5 does not have.
+        $xmldata = class_exists(\core\xml_parser::class) ? (new \core\xml_parser())->parse($xml) : \xmlize($xml);
+        $imported = (new \qformat_xml())->try_importing_using_qtypes($xmldata['question'], null, null, 'aitext');
+        $this->assertEquals($exemplar, $imported->exemplar);
+    }
 }
