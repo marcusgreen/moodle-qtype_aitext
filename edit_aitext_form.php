@@ -116,6 +116,32 @@ class qtype_aitext_edit_form extends question_edit_form {
         $mform->setExpanded('responsetest');
 
         $answeroptions = ['maxlen' => 50, 'rows' => 6, 'size' => 30];
+
+        if (get_config('qtype_aitext', 'enable_exemplar')) {
+            // The exemplar is saved with the question, and can be evaluated like a sample response
+            // to check that the prompt and mark scheme give it full marks.
+            $mform->addElement('static', 'exemplarspinner', '', '<div class="col-md-9" id="id_exemplarspinner"></div>');
+            $mform->addElement('textarea', 'exemplar', get_string('exemplar', 'qtype_aitext'), $answeroptions);
+            $mform->addHelpButton('exemplar', 'exemplar', 'qtype_aitext');
+            $mform->addElement(
+                'html',
+                '<div class="form-group row fitem">'
+                    . '<div class="col-md-3 col-form-label d-flex pb-0 pt-0">'
+                        . '<label>' . get_string('exemplareval', 'qtype_aitext') . '</label>'
+                    . '</div>'
+                    . '<div class="col-md-9 form-inline felement">'
+                        . '<div id="id_exemplareval" class="form-control w-100" style="min-height:5em; overflow:auto;"></div>'
+                    . '</div>'
+                . '</div>'
+            );
+            $mform->addElement('button', 'exemplarbtn', get_string('exemplarevaluate', 'qtype_aitext'));
+            $mform->addElement('html', '<hr/>');
+        } else {
+            // Keep any existing exemplar so saving does not discard it.
+            $mform->addElement('hidden', 'exemplar');
+        }
+        $mform->setType('exemplar', PARAM_RAW);
+
         $evaloptions = ['cols' => 50, 'rows' => 5, 'disabled' => 'disabled' ];
         $repeatarray = [
             $mform->createElement('static', 'spinner', '', '<div class =" col-md-9" id="id_spinner"></div>'),
@@ -283,6 +309,8 @@ class qtype_aitext_edit_form extends question_edit_form {
             'text' => $question->options->responsetemplate,
             'format' => $question->options->responsetemplateformat,
         ];
+
+        $question->exemplar = $question->options->exemplar ?? '';
 
         $draftid = file_get_submitted_draft_itemid('graderinfo');
         $question->graderinfo = [];

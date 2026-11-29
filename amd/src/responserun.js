@@ -22,6 +22,7 @@
  */
 
 import {
+    get_string,
     get_strings
 } from 'core/str';
 import Ajax from 'core/ajax';
@@ -34,13 +35,6 @@ import {
 
 export const init = (contextid) => {
 
-    const Selectors = {
-        fields: {
-            sampleresponse: '#id_sampleresponse',
-            sampleresponsebtn: '#id_sampleresponsebtn',
-            sampleresponseeval: '#id_sampleresponseeval',
-        },
-    };
     // Normalize evaluation container IDs by deriving the index from the nearest sampleresponses textarea.
     // Note: The hardcoded HTML div has id="id_sampleresponseeval" (no suffix), repeated for each sample.
     const allResponses = Array.from(document.querySelectorAll("[id^='id_sampleresponses_']"));
@@ -79,29 +73,36 @@ export const init = (contextid) => {
             Log.debug('No eval div found for index ' + idx);
         }
     });
-    let elementcount = document.querySelectorAll("[id^='id_sampleresponsebtn']");
-    let SelectorsWithCount = {};
-
+    const elementcount = document.querySelectorAll("[id^='id_sampleresponsebtn_']");
     for (let i = 0; i < elementcount.length; i++) {
-        SelectorsWithCount.fields = {};
-        for (let key in Selectors.fields) {
-            SelectorsWithCount.fields[key] = Selectors.fields[key] + "_" + i;
-            SelectorsWithCount.fields.aiprompt = '#id_aiprompt';
-            SelectorsWithCount.fields.markscheme = '#id_markscheme';
-            SelectorsWithCount.fields.defaultmark = '#id_defaultmark';
-        }
-        clickSetup(contextid, SelectorsWithCount);
+        clickSetup(contextid, {
+            button: '#id_sampleresponsebtn_' + i,
+            response: '#id_sampleresponses_' + i,
+            output: '#id_responseeval_' + i,
+            spinner: '#fitem_id_spinner_' + i + ' #id_spinner',
+        }, false);
+    }
+
+    // The exemplar is only on the form when the enable_exemplar setting is on.
+    if (document.querySelector('#id_exemplarbtn')) {
+        clickSetup(contextid, {
+            button: '#id_exemplarbtn',
+            response: '#id_exemplar',
+            output: '#id_exemplareval',
+            spinner: '#id_exemplarspinner',
+        }, true);
     }
 
 };
 
 /**
- * Configure event handlers
+ * Configure the click handler that sends one response to the AI and shows the evaluation.
  *
  * @param {number} contextid
- * @param {object} Selectors
+ * @param {object} Selectors The button, response, output and spinner selectors.
+ * @param {boolean} isExemplar Whether to warn when the response scores below full marks.
  */
-function clickSetup(contextid, Selectors) {
+function clickSetup(contextid, Selectors, isExemplar) {
     // Set up strings
     var strings = {};
     get_strings([{
@@ -109,7 +110,7 @@ function clickSetup(contextid, Selectors) {
             "component": 'qtype_aitext'
         },
             {
-            "key": "sampleresponseempty",
+            "key": isExemplar ? "exemplarempty" : "sampleresponseempty",
             "component": 'qtype_aitext'
         },
         {
@@ -123,12 +124,10 @@ function clickSetup(contextid, Selectors) {
         strings.sampleresponseempty = s[i++];
         strings.loading = s[i++];
     });
-    document.querySelector(Selectors.fields.sampleresponsebtn).addEventListener('click', e => {
-        let index = e.target.id.lastIndexOf("_");
-        let id = e.target.id.slice(index + 1);
-
-        const sampleresponse = document.getElementById('id_sampleresponses' + '_' + id);
-        const sampleresponseeval = document.getElementById('id_responseeval_' + id);
+    document.querySelector(Selectors.button).addEventListener('click', () => {
+        const sampleresponse = document.querySelector(Selectors.response);
+        const sampleresponseeval = document.querySelector(Selectors.output);
+        const spinner = document.querySelector(Selectors.spinner);
 
         const aiprompt = document.getElementById('id_aiprompt');
         const marksscheme = document.getElementById('id_markscheme');
@@ -137,13 +136,12 @@ function clickSetup(contextid, Selectors) {
         const questiontextElem = document.getElementById('id_questiontext');
         const questiontext = questiontextElem ? questiontextElem.value : '';
 
-        const spinnerOuter = document.querySelector('#fitem_id_spinner_' + id);
-        const spinner = spinnerOuter.querySelector('#id_spinner');
-
         if (sampleresponse.value === "" || aiprompt.value === "") {
             Notify.alert(strings.responsetester, strings.sampleresponseempty);
             return;
         }
+        // Clear any previous evaluation, including an exemplar warning.
+        sampleresponseeval.innerHTML = '';
         // Put  spinner in place.
         spinner.innerHTML = '<span class="loading-icon icon-no-margin">';
         spinner.innerHTML += ' <i class="fa fa-spinner fa-spin fa-3x fa-fw"" title="' + strings.loading +
@@ -168,7 +166,10 @@ function clickSetup(contextid, Selectors) {
                 // Render HTML so tags are not escaped.
                 sampleresponseeval.innerHTML = airesponse.feedback +
                     ' (GRADE: ' + airesponse.marks + '/' + defaultmark.value + ')';
-                spinner.classList.add('hide');
+            }
+            spinner.classList.add('hide');
+            if (isExemplar) {
+                return warnBelowFullMarks(sampleresponseeval, airesponse.marks, defaultmark.value);
             }
             return true;
         }).fail(error => {
@@ -179,4 +180,27 @@ function clickSetup(contextid, Selectors) {
 
     }); // End of click.
 
+}
+
+/**
+ * Add a warning to the evaluation when the exemplar scores below full marks.
+ *
+ * @param {HTMLElement} output The evaluation container.
+ * @param {number|string} marks The marks the AI gave.
+ * @param {number|string} max The question's default mark.
+ * @return {Promise|boolean}
+ */
+function warnBelowFullMarks(output, marks, max) {
+    const awarded = parseFloat(marks);
+    const maximum = parseFloat(max);
+    if (isNaN(awarded) || isNaN(maximum) || awarded >= maximum) {
+        return true;
+    }
+    return get_string('exemplarbelowfull', 'qtype_aitext', {marks: awarded, max: maximum}).then(message => {
+        const warning = document.createElement('div');
+        warning.className = 'alert alert-warning mt-2 mb-0';
+        warning.textContent = message;
+        output.appendChild(warning);
+        return true;
+    });
 }
