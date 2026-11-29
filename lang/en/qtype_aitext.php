@@ -22,6 +22,7 @@
  * @copyright  2024 Marcus Green
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 defined('MOODLE_INTERNAL') || die();
 
 $string['acceptedfiletypes'] = 'Accepted file types';
@@ -37,6 +38,9 @@ $string['answerfiles'] = 'Answer files';
 $string['answertext'] = 'Answer text';
 $string['attachmentsoptional'] = 'Attachments are optional';
 $string['automatic_spellcheck'] = 'Automatic spellcheck';
+$string['automatic_spellcheck_help'] = 'When enabled, the AI reproduces the student answer with only the spelling corrected, and the differences are shown to the grader.
+
+Spellchecking targets prose. Code is passed through unchanged where it can be detected (in HTML answers). In plain-text answers instead, code cannot be distinguished from prose. If you expect students to answer with code, consider turning this off.';
 $string['backends'] = 'AI back end systems';
 $string['backends_text'] = 'Core AI system was introduced with Moodle 4.5, Local AI System is from https://github.com/mebis-lp/moodle-local_ai_manager and Tool AI System is from https://github.com/marcusgreen/moodle-tool_aiconnect';
 $string['cachedef_stringdata'] = 'Cachedef stringdata';
@@ -66,7 +70,7 @@ $string['defaultroleprompt'] = 'You are an experienced teacher who evaluates stu
 $string['deletesample'] = 'Delete sample';
 $string['deprecated'] = '(Deprecated - use prompt template instead)';
 $string['disclaimer'] = 'Disclaimer';
-$string['disclaimer_setting'] = 'Text appended to each response indicating feedback is from a Large Language Model and not a human';
+$string['disclaimer_setting'] = 'Text appended to each response indicating feedback is from a Large Language Model and not a human. Use {{model}} to insert the name of the model that generated the feedback.';
 $string['enable_expertmode'] = 'Enable expert mode';
 $string['enable_expertmode_setting'] = 'When enabled, shows the "Expert mode template" button in the question editing form, allowing teachers to use the expert mode prompt template.';
 $string['err_invalidbackend'] = 'Err invalidbackend;';

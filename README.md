@@ -1,55 +1,66 @@
-###  Moodle AI Text Quiz Question type by Marcus Green
+# Moodle AI Text Question Type
 
-This Moodle question type accepts free text which is then evaluated by a remote Large Language Model AI system such as ChatGPT. Each question can have its own feedback and grading prompts. For custom development and consultancy contact Moodle Partner Catalyst EU (https://www.catalyst-eu.net/).
+[![Moodle Plugin CI](https://github.com/marcusgreen/moodle-qtype_aitext/actions/workflows/moodle-ci.yml/badge.svg)](https://github.com/marcusgreen/moodle-qtype_aitext/actions/workflows/moodle-ci.yml)
+[![GitHub Release](https://img.shields.io/github/release/marcusgreen/moodle-qtype_aitext.svg)](https://github.com/marcusgreen/moodle-qtype_aitext/releases)
+[![Moodle Support](https://img.shields.io/badge/Moodle-%3E%3D%204.5-blue)](https://marketplace.moodle.com/plugins/qtype_aitext)
+
+*by Marcus Green*
+
+🇬🇧 **English** · 🇩🇪 **[Deutsch](./README.de.md)**
+
+A Moodle question type that accepts free-text answers and grades them with a remote Large Language Model (LLM) such as ChatGPT or a self-hosted Ollama model. Each question defines its own grading prompt and optional marking scheme, so the AI evaluates responses against criteria you set.
 
 
-It is being used with teachers in Universities around
-the world including in Germany, Japan, Isreal, and Turkey to my knowledge
+For custom development and consultancy, contact Moodle Partner [Catalyst EU](https://www.catalyst-eu.net/).
 
-It requires access to an external Large Language Model with an OpenAI API compatible interface, such as ChatGPT or Ollama.
+Install from the Moodle plugins marketplace: <https://marketplace.moodle.com/plugins/qtype_aitext>
 
+Changelog: <https://github.com/marcusgreen/moodle-qtype_aitext/blob/main/changelog.md>
 
-Additional documentation can be found here https://github.com/marcusgreen/moodle-qtype_aitext/wiki
+Additional documentation: <https://github.com/marcusgreen/moodle-qtype_aitext/wiki>
 
-## Prompting
-It requires the creation of a prompt to evaluate the text according to its purpose and an optional marking scheme. For example for a question
+## Requirements
 
-"Write an English sentence in the past tense"
+- Moodle 4.5 or later.
+- Access to the API of an external LLM.
 
-The prompt could be
+## How it works
 
-"Explain if there is anything wrong with the Grammar in this text."
+You supply two things per question:
 
-An example mark scheme could be
+1. A **prompt** telling the AI how to evaluate the response.
+2. An optional **marking scheme** describing how to award marks.
 
-Give 10 marks if there are no errors and all spelling is correct and it is in the past tense. Give 0 marks if the grammar is incorrect. Deduct one mark,  every word where the spelling is incorrect"
+For the question *"Write an English sentence in the past tense"*, the prompt could be:
 
-There is a prompttester field in the quesition editing form which uses ajax to test out prompts without needing to go through the quesiton preview screen.
+> Explain if there is anything wrong with the grammar in this text.
 
-## Limitations
+And a marking scheme could be:
 
-HTML tags are stripped out from the text submitted to the AI System so evaluation cannot consider HTML formatting.
+> Give 10 marks if there are no errors, all spelling is correct and it is in the past tense. Give 0 marks if the grammar is incorrect. Deduct one mark for every word that is misspelled.
 
-## Roadmap
+A **prompt tester** field in the question editing form uses AJAX to try prompts out directly, without stepping through the question preview screen.
 
-~~Mobile app compatibility~~
+## Grading
 
-Cron based evaluation. Allow for slow LLM systems by marking on a cron timer
+Grading runs through two dedicated companion question behaviours rather than overriding Moodle's core behaviours:
 
-## Promotion
-If you are a Moodle developer and you use vscode/vscodium you should consider this plugin https://marketplace.visualstudio.com/items?itemName=LMSCloud.mdlcode.
-It it very reasonably priced and will quickly save you time and frustration. It is the best Moodle development tool I have come accross in 20 years.
+- [`qbehaviour_immediate_for_aitext`](https://github.com/marcusgreen/moodle-qbehaviour_immediate_for_aitext)
+- [`qbehaviour_deferred_for_aitext`](https://github.com/marcusgreen/moodle-qbehaviour_deferred_for_aitext)
 
-## Dependencies
+These are separate plugins and must be installed alongside this question type, under `question/behaviour/immediate_for_aitext` and `question/behaviour/deferred_for_aitext`. Without them, AIText questions cannot be graded.
 
-This plugin uses a thirdparty library "jsdiff" (https://www.npmjs.com/package/diff) to display differences between the user's input and the corrected version provided by the AI tool. It's already packaged up, so you do not need to anything usually.
+This keeps AIText grading predictable and isolated from other question types. Existing quiz attempts that used the legacy `interactivecountback` behaviour are migrated automatically on upgrade; attempts belonging to other question types are left untouched.
 
-## Development
+If the configured AI tools are unavailable, grading degrades gracefully instead of erroring, so an attempt is not lost.
 
-General moodle plugin development rules apply.
+### Manual grading
 
-Besides that:
+AI-generated feedback can be shown to a human grader and used as a reference when marking a response manually.
 
-The "jsdiff" dependency is being declared as npm dependency in `package.json`, but is already deployed into the plugin's `amd/src` and - by running grunt - into the `amd/build` directory.
+## Credits
+Thanks to the ByCS team for ongoing extensive feedback, support encouragement, testing and contributed code since around July 2024
 
-If you want or have to update the dependency, you will have to run `npm install` followed by `npm run deployJsDiff` to deploy the new version to the moodle plugin.
+## License
+
+Licensed under the [GNU GPL v3 or later](https://www.gnu.org/licenses/gpl-3.0.html).
