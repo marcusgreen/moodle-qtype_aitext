@@ -97,7 +97,6 @@ $string['expertmodeconfirm'] = 'This will replace the current prompt with the ex
 $string['formateditor'] = 'HTML editor';
 $string['formateditorfilepicker'] = 'HTML editor with file picker';
 $string['formatmonospaced'] = 'Plain text, monospaced font';
-$string['formatnoinline'] = 'No online text';
 $string['formatplain'] = 'Plain text';
 $string['get_llmmfeedback'] = 'Get LLM feedback';
 $string['graderinfo'] = 'Information for graders';

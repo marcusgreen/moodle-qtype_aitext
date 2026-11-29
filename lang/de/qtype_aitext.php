@@ -81,7 +81,6 @@ $string['expertmodeconfirm'] = 'Dies ersetzt den aktuellen Prompt durch die Expe
 $string['formateditor'] = 'HTML-Editor';
 $string['formateditorfilepicker'] = 'HTML-Editor mit Dateipicker';
 $string['formatmonospaced'] = 'Einfacher Text, Schriftart monospaced';
-$string['formatnoinline'] = 'Kein Online-Text';
 $string['formatplain'] = 'Einfacher Text';
 $string['get_llmmfeedback'] = 'LLM-Feedback abrufen';
 $string['graderinfo'] = 'Informationen für Beurteiler';

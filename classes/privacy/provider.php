@@ -73,14 +73,13 @@ class provider implements
                 case 'editorfilepicker':
                     $stringvalue = get_string('formateditorfilepicker', 'qtype_aitext');
                     break;
+                // The removed 'noinline' format is now used as plain text.
+                case 'noinline':
                 case 'plain':
                     $stringvalue = get_string('formatplain', 'qtype_aitext');
                     break;
                 case 'monospaced':
                     $stringvalue = get_string('formatmonospaced', 'qtype_aitext');
-                    break;
-                case 'noinline':
-                    $stringvalue = get_string('formatnoinline', 'qtype_aitext');
                     break;
                 default:
                     $stringvalue = get_string('formateditor', 'qtype_aitext');

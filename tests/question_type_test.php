@@ -224,4 +224,22 @@ final class question_type_test extends \advanced_testcase {
         $imported = (new \qformat_xml())->try_importing_using_qtypes($xmldata['question'], null, null, 'aitext');
         $this->assertEquals($exemplar, $imported->exemplar);
     }
+
+    /**
+     * A question stored with the removed 'noinline' format is loaded as plain text.
+     *
+     * @covers ::initialise_question_instance
+     */
+    public function test_noinline_question_loads_as_plain(): void {
+        global $DB;
+        $this->resetAfterTest();
+
+        $generator = $this->getDataGenerator()->get_plugin_generator('core_question');
+        $category = $generator->create_question_category();
+        $question = $generator->create_question('aitext', null, ['category' => $category->id]);
+        $DB->set_field('qtype_aitext', 'responseformat', 'noinline', ['questionid' => $question->id]);
+        \question_bank::notify_question_edited($question->id);
+
+        $this->assertEquals('plain', \question_bank::load_question($question->id)->responseformat);
+    }
 }

@@ -203,7 +203,6 @@ class qtype_aitext_edit_form extends question_edit_form {
             $qtype->response_sizes()
         );
         $mform->setDefault('responsefieldlines', $this->get_default_value('responsefieldlines', 10));
-        $mform->hideIf('responsefieldlines', 'responseformat', 'eq', 'noinline');
 
         // Create a text box that can be enabled/disabled for max/min word limits options.
         $wordlimitoptions = ['size' => '6', 'maxlength' => '6'];
@@ -214,7 +213,6 @@ class qtype_aitext_edit_form extends question_edit_form {
         $mform->addGroup($mingrp, 'mingroup', get_string('minwordlimit', 'qtype_aitext'), ' ', false);
         $mform->addHelpButton('mingroup', 'minwordlimit', 'qtype_aitext');
         $mform->disabledIf('minwordlimit', 'minwordenabled', 'notchecked');
-        $mform->hideIf('mingroup', 'responseformat', 'eq', 'noinline');
 
         $maxgrp[] = $mform->createElement('text', 'maxwordlimit', '', $wordlimitoptions);
         $mform->setType('maxwordlimit', PARAM_INT);
@@ -223,7 +221,6 @@ class qtype_aitext_edit_form extends question_edit_form {
         $mform->addGroup($maxgrp, 'maxgroup', get_string('maxwordlimit', 'qtype_aitext'), ' ', false);
         $mform->addHelpButton('maxgroup', 'maxwordlimit', 'qtype_aitext');
         $mform->disabledIf('maxwordlimit', 'maxwordenabled', 'notchecked');
-        $mform->hideIf('maxgroup', 'responseformat', 'eq', 'noinline');
 
         $mform->addElement('header', 'responsetemplateheader', get_string('responsetemplateheader', 'qtype_aitext'));
         $mform->addElement(
