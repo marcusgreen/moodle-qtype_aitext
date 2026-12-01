@@ -150,6 +150,17 @@ class qtype_aitext_renderer extends qtype_renderer {
 
         $result .= html_writer::end_tag('div');
 
+        // Links from other plugins, only in the question bank preview.
+        if ($this->page->pagetype === 'question-bank-previewquestion-preview') {
+            $result .= \qtype_aitext\local\extensions::render_links(
+                \qtype_aitext\local\extensions::collect(
+                    \qtype_aitext\hook\collect_extensions::TAG_PREVIEW,
+                    $question,
+                    $options->context
+                )
+            );
+        }
+
         return $result;
     }
 

@@ -99,6 +99,9 @@ class qtype_aitext_edit_form extends question_edit_form {
         }
         $mform->setType('model', PARAM_RAW);
 
+        // Links and form elements from other plugins, above the question text.
+        $this->add_extensions(\qtype_aitext\hook\collect_extensions::TAG_EDITFORM_TOP, 'questiontext');
+
         // The question_edit_form that this class extends expects a general feedback field.
         $mform->addElement('html', '<div class="hidden">');
         $mform->addElement(
@@ -185,6 +188,9 @@ class qtype_aitext_edit_form extends question_edit_form {
 
         $mform->setType('option', PARAM_CLEANHTML);
 
+        // Links and form elements from other plugins, at the end of the response tester.
+        $this->add_extensions(\qtype_aitext\hook\collect_extensions::TAG_EDITFORM_TESTER);
+
         $mform->addElement('header', 'responseoptions', get_string('responseoptions', 'qtype_aitext'));
         $mform->setExpanded('responseoptions', false);
 
@@ -255,6 +261,32 @@ class qtype_aitext_edit_form extends question_edit_form {
             $roleprompt = get_string('defaultroleprompt', 'qtype_aitext');
         }
         $PAGE->requires->js_call_amd('qtype_aitext/expertmode', 'init', [$experttemplate, $roleprompt]);
+    }
+
+    /**
+     * Add the links and form elements other plugins provide for one place in the form.
+     *
+     * Nothing is added for a new question, as extensions work on a saved question.
+     *
+     * @param string $tag one of the \qtype_aitext\hook\collect_extensions::TAG_ constants
+     * @param string|null $before name of the element to insert before, null to add at the end
+     */
+    protected function add_extensions(string $tag, ?string $before = null): void {
+        if (empty($this->question->id)) {
+            return;
+        }
+        $mform = $this->_form;
+        $hook = \qtype_aitext\local\extensions::collect($tag, $this->question, $this->context);
+        $links = \qtype_aitext\local\extensions::render_links($hook);
+        if ($links !== '') {
+            $element = $mform->createElement('static', 'qtype_aitext_extensions_' . $tag, '', $links);
+            if ($before !== null && $mform->elementExists($before)) {
+                $mform->insertElementBefore($element, $before);
+            } else {
+                $mform->addElement($element);
+            }
+        }
+        \qtype_aitext\local\extensions::apply_form_elements($hook, $mform, $before);
     }
 
     /**
