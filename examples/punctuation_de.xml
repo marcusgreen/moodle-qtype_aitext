@@ -1,0 +1,219 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Punctuation samples for the AI Text question type.
+
+  Based on the moodle.org forum discussion "MC on punctuation"
+  (https://moodle.org/mod/forum/discuss.php?d=483116). Each question uses the
+  response template to pre-fill the answer box with the unpunctuated text, so
+  students only insert punctuation and do not have to retype the sentence. The
+  mark schemes tell the AI to grade punctuation only and to ignore spelling.
+-->
+<quiz>
+  <question type="category">
+    <category>
+      <text>$course$/top/Punctuation German (AI Text)</text>
+    </category>
+  </question>
+
+  <!-- German: single comma before a subordinate clause -->
+  <question type="aitext">
+    <name>
+      <text>Komma vor dem Nebensatz (weil)</text>
+    </name>
+    <questiontext format="html">
+      <text><![CDATA[<p>Setzen Sie das fehlende Komma in den folgenden Satz. Der Satz steht bereits im Antwortfeld. Ändern Sie nur die Zeichensetzung, nicht die Wörter.</p>
+<p><em>Moodle ist toll weil es Open Source ist.</em></p>]]></text>
+    </questiontext>
+    <generalfeedback format="html">
+      <text><![CDATA[<p>Richtig: <strong>Moodle ist toll, weil es Open Source ist.</strong> Ein Nebensatz, der mit „weil“ beginnt, wird immer durch ein Komma vom Hauptsatz getrennt.</p>]]></text>
+    </generalfeedback>
+    <defaultgrade>1</defaultgrade>
+    <penalty>0</penalty>
+    <hidden>0</hidden>
+    <idnumber></idnumber>
+    <responseformat>plain</responseformat>
+    <responsefieldlines>3</responsefieldlines>
+    <minwordlimit></minwordlimit>
+    <maxwordlimit></maxwordlimit>
+    <graderinfo format="html">
+      <text></text>
+    </graderinfo>
+    <responsetemplate format="html">
+      <text>Moodle ist toll weil es Open Source ist.</text>
+    </responsetemplate>
+    <aiprompt>The student was given the German sentence "Moodle ist toll weil es Open Source ist." and asked to insert the missing comma. The correct answer is "Moodle ist toll, weil es Open Source ist." Assess punctuation only. Ignore spelling mistakes, capitalisation and extra spaces. Write the feedback in German, in simple language, and name the rule (comma before a subordinate clause introduced by "weil"). [[language=de]]</aiprompt>
+    <markscheme>Award 1 mark if there is exactly one comma and it is placed directly after "toll". Award 0 marks if the comma is missing, in the wrong place, or if any additional comma has been added. Do not deduct marks for spelling. If the student has rewritten the sentence with different words, award 0 marks and explain that only punctuation should be changed.</markscheme>
+    <model></model>
+    <spellcheck>0</spellcheck>
+     <sampleresponse>
+      <question>0</question>
+      <response>Moodle ist toll, weil es Open Source ist.</response>
+     </sampleresponse>
+     <sampleresponse>
+      <question>0</question>
+      <response>Moodle ist toll weil es Open Source ist.</response>
+     </sampleresponse>
+     <sampleresponse>
+      <question>0</question>
+      <response>Moodle ist toll weil, es Open Source ist.</response>
+     </sampleresponse>
+     <sampleresponse>
+      <question>0</question>
+      <response>Moodle ist tol, weil es Opn Source ist.</response>
+     </sampleresponse>
+    <tags>
+      <tag><text>german</text></tag>
+      <tag><text>punctuation</text></tag>
+      <tag><text>komma</text></tag>
+    </tags>
+  </question>
+
+  <!-- German: list commas with partial marks and a penalty for extra commas -->
+  <question type="aitext">
+    <name>
+      <text>Kommas in einer Aufzählung</text>
+    </name>
+    <questiontext format="html">
+      <text><![CDATA[<p>Setzen Sie alle fehlenden Kommas in den folgenden Satz. Der Satz steht bereits im Antwortfeld. Ändern Sie nur die Zeichensetzung.</p>
+<p><em>Wir kaufen Brot Butter Käse und Milch.</em></p>]]></text>
+    </questiontext>
+    <generalfeedback format="html">
+      <text><![CDATA[<p>Richtig: <strong>Wir kaufen Brot, Butter, Käse und Milch.</strong> Die Glieder einer Aufzählung werden durch Kommas getrennt. Vor „und“ steht im Deutschen kein Komma.</p>]]></text>
+    </generalfeedback>
+    <defaultgrade>2</defaultgrade>
+    <penalty>0</penalty>
+    <hidden>0</hidden>
+    <idnumber></idnumber>
+    <responseformat>plain</responseformat>
+    <responsefieldlines>3</responsefieldlines>
+    <minwordlimit></minwordlimit>
+    <maxwordlimit></maxwordlimit>
+    <graderinfo format="html">
+      <text></text>
+    </graderinfo>
+    <responsetemplate format="html">
+      <text>Wir kaufen Brot Butter Käse und Milch.</text>
+    </responsetemplate>
+    <aiprompt>The student was given the German sentence "Wir kaufen Brot Butter Käse und Milch." and asked to insert the missing commas. The correct answer is "Wir kaufen Brot, Butter, Käse und Milch." In German there is no comma before "und" in a simple list. Assess punctuation only. Ignore spelling mistakes, capitalisation and extra spaces. Write the feedback in German, in simple language, and say which commas are correct, which are missing and which are not needed. [[language=de]]</aiprompt>
+    <markscheme>Two commas are required: one after "Brot" and one after "Butter". Award 1 mark for each of these commas that is present. Deduct 1 mark for each comma placed anywhere else (for example after "Wir", after "kaufen" or before "und"). The total cannot be less than 0 or more than 2. Show the calculation, for example "2 correct commas, 1 extra comma = 1 mark". Do not deduct marks for spelling.</markscheme>
+    <model></model>
+    <spellcheck>0</spellcheck>
+     <sampleresponse>
+      <question>0</question>
+      <response>Wir kaufen Brot, Butter, Käse und Milch.</response>
+     </sampleresponse>
+     <sampleresponse>
+      <question>0</question>
+      <response>Wir kaufen Brot, Butter Käse und Milch.</response>
+     </sampleresponse>
+     <sampleresponse>
+      <question>0</question>
+      <response>Wir kaufen Brot, Butter, Käse, und Milch.</response>
+     </sampleresponse>
+     <sampleresponse>
+      <question>0</question>
+      <response>Wir, kaufen, Brot, Butter, Käse, und, Milch.</response>
+     </sampleresponse>
+    <tags>
+      <tag><text>german</text></tag>
+      <tag><text>punctuation</text></tag>
+      <tag><text>komma</text></tag>
+    </tags>
+  </question>
+
+  <!-- German: comma and full stop, half marks -->
+  <question type="aitext">
+    <name>
+      <text>Komma und Punkt</text>
+    </name>
+    <questiontext format="html">
+      <text><![CDATA[<p>Im folgenden Satz fehlen alle Satzzeichen. Ergänzen Sie sie im Antwortfeld. Ändern Sie nur die Zeichensetzung.</p>
+<p><em>Moodle ist toll weil es Open Source ist</em></p>]]></text>
+    </questiontext>
+    <generalfeedback format="html">
+      <text><![CDATA[<p>Richtig: <strong>Moodle ist toll, weil es Open Source ist.</strong></p>]]></text>
+    </generalfeedback>
+    <defaultgrade>1</defaultgrade>
+    <penalty>0</penalty>
+    <hidden>0</hidden>
+    <idnumber></idnumber>
+    <responseformat>plain</responseformat>
+    <responsefieldlines>3</responsefieldlines>
+    <minwordlimit></minwordlimit>
+    <maxwordlimit></maxwordlimit>
+    <graderinfo format="html">
+      <text></text>
+    </graderinfo>
+    <responsetemplate format="html">
+      <text>Moodle ist toll weil es Open Source ist</text>
+    </responsetemplate>
+    <aiprompt>The student was given the German sentence "Moodle ist toll weil es Open Source ist" with no punctuation and asked to add the missing punctuation. The correct answer is "Moodle ist toll, weil es Open Source ist." Assess punctuation only. Ignore spelling mistakes, capitalisation and extra spaces. Write the feedback in German, in simple language. [[language=de]]</aiprompt>
+    <markscheme>The answer needs two punctuation marks: a comma after "toll" and a full stop at the end. Award 0.5 marks for the correct comma and 0.5 marks for the full stop. An exclamation mark at the end is also acceptable instead of the full stop. Deduct 0.5 marks for each additional punctuation mark that is not needed. The total cannot be less than 0 or more than 1. Do not deduct marks for spelling.</markscheme>
+    <model></model>
+    <spellcheck>0</spellcheck>
+     <sampleresponse>
+      <question>0</question>
+      <response>Moodle ist toll, weil es Open Source ist.</response>
+     </sampleresponse>
+     <sampleresponse>
+      <question>0</question>
+      <response>Moodle ist toll weil es Open Source ist.</response>
+     </sampleresponse>
+     <sampleresponse>
+      <question>0</question>
+      <response>Moodle ist toll, weil es Open Source ist</response>
+     </sampleresponse>
+    <tags>
+      <tag><text>german</text></tag>
+      <tag><text>punctuation</text></tag>
+    </tags>
+  </question>
+
+  <!-- German: longer passage, several comma rules -->
+  <question type="aitext">
+    <name>
+      <text>Kommasetzung in einem kurzen Text</text>
+    </name>
+    <questiontext format="html">
+      <text><![CDATA[<p>Im folgenden Text fehlen alle Kommas. Setzen Sie sie im Antwortfeld ein. Die Punkte sind bereits vorhanden. Sie müssen den Text nicht neu schreiben.</p>]]></text>
+    </questiontext>
+    <generalfeedback format="html">
+      <text><![CDATA[<p>Richtig: <strong>Als ich gestern nach Hause kam, war niemand da. Ich hoffe, dass du morgen Zeit hast. Der Mann, der dort steht, ist mein Onkel. Sie versuchte, das Fenster zu öffnen, aber es klemmte.</strong></p>]]></text>
+    </generalfeedback>
+    <defaultgrade>5</defaultgrade>
+    <penalty>0</penalty>
+    <hidden>0</hidden>
+    <idnumber></idnumber>
+    <responseformat>plain</responseformat>
+    <responsefieldlines>8</responsefieldlines>
+    <minwordlimit></minwordlimit>
+    <maxwordlimit></maxwordlimit>
+    <graderinfo format="html">
+      <text></text>
+    </graderinfo>
+    <responsetemplate format="html">
+      <text>Als ich gestern nach Hause kam war niemand da. Ich hoffe dass du morgen Zeit hast. Der Mann der dort steht ist mein Onkel. Sie versuchte das Fenster zu öffnen aber es klemmte.</text>
+    </responsetemplate>
+    <aiprompt>The student was given a German text with all commas removed and asked to insert them. The correct text is: "Als ich gestern nach Hause kam, war niemand da. Ich hoffe, dass du morgen Zeit hast. Der Mann, der dort steht, ist mein Onkel. Sie versuchte, das Fenster zu öffnen, aber es klemmte." Assess commas only. Ignore spelling mistakes, capitalisation and extra spaces. Write the feedback in German, in simple language. For every missing or wrong comma, name the rule (Nebensatz, dass-Satz, Relativsatz, Infinitivgruppe, Konjunktion "aber"). [[language=de]]</aiprompt>
+    <markscheme>There are 6 required commas: after "kam", after "hoffe", after "Mann", after "steht", after "öffnen" and before "aber". The comma after "versuchte" is optional in German (erweiterter Infinitiv), so do not deduct marks whether it is present or not. Start with 6 points, deduct 1 point for each missing required comma and 1 point for each comma in a place where no comma is allowed. Convert to marks out of 5 by multiplying the points by 5/6 and rounding to the nearest 0.5. The total cannot be less than 0. List each comma as correct, missing or not needed. Do not deduct marks for spelling.</markscheme>
+    <model></model>
+    <spellcheck>0</spellcheck>
+     <sampleresponse>
+      <question>0</question>
+      <response>Als ich gestern nach Hause kam, war niemand da. Ich hoffe, dass du morgen Zeit hast. Der Mann, der dort steht, ist mein Onkel. Sie versuchte, das Fenster zu öffnen, aber es klemmte.</response>
+     </sampleresponse>
+     <sampleresponse>
+      <question>0</question>
+      <response>Als ich gestern nach Hause kam, war niemand da. Ich hoffe dass du morgen Zeit hast. Der Mann der dort steht, ist mein Onkel. Sie versuchte das Fenster zu öffnen aber es klemmte.</response>
+     </sampleresponse>
+     <sampleresponse>
+      <question>0</question>
+      <response>Als ich gestern, nach Hause kam war niemand da. Ich hoffe, dass du morgen Zeit hast. Der Mann, der dort steht, ist mein Onkel. Sie versuchte das Fenster zu öffnen, aber es klemmte.</response>
+     </sampleresponse>
+    <tags>
+      <tag><text>german</text></tag>
+      <tag><text>punctuation</text></tag>
+      <tag><text>komma</text></tag>
+    </tags>
+  </question>
+</quiz>
