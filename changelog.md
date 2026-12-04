@@ -1,14 +1,19 @@
 ### Moodle AIText question type
 
-## Unreleased version
+## Release 2.2.0 Dec 2026
 
 Teachers can now add an exemplar response to each question. It is used by "Fill in correct responses" when previewing, and shown to students as the right answer when the quiz review options include "Right answer". The exemplar can be evaluated in the Response Tester like a sample response, and a warning is shown if it scores below full marks, so teachers can check that the AI prompt and mark scheme reward it.
 
-An exemplar response that scores full marks may not always do so, for example if the AI model used for evaluation is changed. Evaluate the exemplar again after changing the model, prompt or mark scheme.
+An exemplar response that scores full marks may not always do so, for example if the AI model used for evaluation is changed. Evaluate the exemplar again after changing the model, prompt or mark scheme. The admin setting "Enable exemplar response" (on by default) hides the field when off; existing exemplars are kept but not used.
+https://github.com/marcusgreen/moodle-qtype_aitext/pull/105
 
-A new admin setting, "Enable exemplar response" (on by default), controls the feature. When it is off the field is hidden, and existing exemplar responses are kept but not used.
+Student answers are converted to plain text consistently before being sent to the AI, and spellcheck output now displays answer text safely. Thanks to Paola Maneggia and the ByCS team.
+https://github.com/marcusgreen/moodle-qtype_aitext/pull/86
 
-The exemplar is included in backup and restore, and in Moodle XML import and export.
+Fixed responses being dropped from the AI prompt with libxml2 2.14+. Thanks to Paola Maneggia.
+https://github.com/marcusgreen/moodle-qtype_aitext/pull/102
+
+Added examples/examples.xml with ten tagged example questions.
 
 ## Release 2.1.2 Oct 2026
 
