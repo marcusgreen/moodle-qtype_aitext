@@ -1,5 +1,10 @@
 ### Moodle AIText question type
 
+## Unreleased
+
+With the Tool AI System (tool_aiconnect) backend, the model selected on a question is now used for its requests. Previously it was saved but ignored, and every request used the first model in the tool_aiconnect settings.
+https://github.com/marcusgreen/moodle-qtype_aitext/pull/107
+
 ## Release 2.2.0 Dec 2026
 
 Teachers can now add an exemplar response to each question. It is used by "Fill in correct responses" when previewing, and shown to students as the right answer when the quiz review options include "Right answer". The exemplar can be evaluated in the Response Tester like a sample response, and a warning is shown if it scores below full marks, so teachers can check that the AI prompt and mark scheme reward it.
