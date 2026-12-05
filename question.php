@@ -318,7 +318,8 @@ class qtype_aitext_question extends question_graded_automatically {
             return $responsedata['generatedcontent'];
         } else if ($backend == 'tool_aimanager') {
             if (class_exists('\tool_aiconnect\ai\ai')) {
-                $ai = new tool_aiconnect\ai\ai();
+                // Use the model selected for this question, or the tool_aiconnect default if none is set.
+                $ai = new tool_aiconnect\ai\ai($this->model !== '' ? $this->model : null);
                 $llmresponse = $ai->prompt_completion($prompt);
                 $this->modelused = $llmresponse['response']['model'] ?? null;
                 return $llmresponse['response']['choices'][0]['message']['content'];
