@@ -90,12 +90,33 @@ class qtype_aitext_edit_form extends question_edit_form {
         if (get_config('qtype_aitext', 'markprompt_required') == 1) {
             $mform->addRule('markscheme', get_string('markschememissing', 'qtype_aitext'), 'required');
         }
-        $models = explode(",", get_config('tool_aiconnect', 'model'));
-        if (count($models) > 1) {
-            $models = array_combine($models, $models);
+        $genericmodels = \qtype_aitext\local\ai_models::get_model_options();
+        if ($genericmodels) {
+            // Models offered by the Generic OpenAI compatible AI provider.
+            $models = ['' => get_string('modelproviderdefault', 'qtype_aitext')] + $genericmodels;
+            // Keep a saved model the provider no longer offers, so editing the question does not change it silently.
+            $savedmodel = $this->question->options->model ?? '';
+            if ($savedmodel !== '' && !array_key_exists($savedmodel, $models)) {
+                $models[$savedmodel] = get_string('modelnotoffered', 'qtype_aitext', $savedmodel);
+            }
             $mform->addElement('select', 'model', get_string('model', 'qtype_aitext'), $models);
+            $mform->addHelpButton('model', 'model', 'qtype_aitext');
         } else {
-            $mform->addElement('hidden', 'model', $models[0]);
+            if (\qtype_aitext\local\ai_models::is_override_disabled()) {
+                $mform->addElement(
+                    'static',
+                    'modeloverridedisabled',
+                    get_string('model', 'qtype_aitext'),
+                    get_string('modeloverridedisabled', 'qtype_aitext')
+                );
+            }
+            $models = explode(",", get_config('tool_aiconnect', 'model'));
+            if (count($models) > 1) {
+                $models = array_combine($models, $models);
+                $mform->addElement('select', 'model', get_string('model', 'qtype_aitext'), $models);
+            } else {
+                $mform->addElement('hidden', 'model', $models[0]);
+            }
         }
         $mform->setType('model', PARAM_RAW);
 

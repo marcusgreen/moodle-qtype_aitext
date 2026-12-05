@@ -140,5 +140,16 @@ function xmldb_qtype_aitext_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026103100, 'qtype', 'aitext');
     }
 
+    if ($oldversion < 2026120500) {
+        // Changing precision of field model on table qtype_aitext to (255), for long model names such as
+        // accounts/fireworks/models/llama-v3p1-405b-instruct.
+        $table = new xmldb_table('qtype_aitext');
+        $field = new xmldb_field('model', XMLDB_TYPE_CHAR, '255', null, null, null, null, 'sampleanswer');
+        $dbman->change_field_precision($table, $field);
+
+        // Aitext savepoint reached.
+        upgrade_plugin_savepoint(true, 2026120500, 'qtype', 'aitext');
+    }
+
     return true;
 }
