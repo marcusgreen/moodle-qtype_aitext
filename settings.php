@@ -126,4 +126,27 @@ if ($ADMIN->fulltree) {
         new lang_string('translatepostfix_text', 'qtype_aitext') . ' ' . get_string('deprecated', 'qtype_aitext'),
         1
     ));
+
+    // Plugins that add links and form elements through the collect_extensions hook.
+    $settings->add(new admin_setting_heading(
+        'qtype_aitext/extensions_heading',
+        new lang_string('extensions_heading', 'qtype_aitext'),
+        ''
+    ));
+    $extensions = \qtype_aitext\local\extensions::discover();
+    if ($extensions) {
+        $settings->add(new admin_setting_configmulticheckbox(
+            'qtype_aitext/' . \qtype_aitext\local\extensions::SETTING,
+            new lang_string('extensions', 'qtype_aitext'),
+            new lang_string('extensions_setting', 'qtype_aitext'),
+            [],
+            $extensions
+        ));
+    } else {
+        $settings->add(new admin_setting_description(
+            'qtype_aitext/extensions_none',
+            '',
+            new lang_string('extensions_none', 'qtype_aitext')
+        ));
+    }
 }

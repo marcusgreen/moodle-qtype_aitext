@@ -163,6 +163,14 @@ class qtype_aitext extends question_type {
                 'response' => $sr,
             ]);
         }
+
+        // Let extensions save the form fields they added. This also runs on import,
+        // when the extension fields are not in $formdata.
+        \qtype_aitext\local\extensions::question_saved(
+            (int) $formdata->id,
+            $formdata,
+            $context instanceof \context ? $context : null
+        );
     }
     /**
      * Called when previewing a question or when displayed in a quiz

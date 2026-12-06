@@ -99,6 +99,15 @@ class qtype_aitext_edit_form extends question_edit_form {
         }
         $mform->setType('model', PARAM_RAW);
 
+        // Links and form elements from other plugins, above the question text.
+        \qtype_aitext\local\extensions::add_to_form(
+            $mform,
+            \qtype_aitext\hook\collect_extensions::TAG_EDITFORM_TOP,
+            $this->question,
+            $this->context,
+            'questiontext'
+        );
+
         // The question_edit_form that this class extends expects a general feedback field.
         $mform->addElement('html', '<div class="hidden">');
         $mform->addElement(
@@ -184,6 +193,14 @@ class qtype_aitext_edit_form extends question_edit_form {
         );
 
         $mform->setType('option', PARAM_CLEANHTML);
+
+        // Links and form elements from other plugins, at the end of the response tester.
+        \qtype_aitext\local\extensions::add_to_form(
+            $mform,
+            \qtype_aitext\hook\collect_extensions::TAG_EDITFORM_TESTER,
+            $this->question,
+            $this->context
+        );
 
         $mform->addElement('header', 'responseoptions', get_string('responseoptions', 'qtype_aitext'));
         $mform->setExpanded('responseoptions', false);
