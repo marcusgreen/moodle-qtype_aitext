@@ -25,9 +25,12 @@
 defined('MOODLE_INTERNAL') || die();
 
 global $CFG;
-require_once($CFG->libdir . '/externallib.php');
 require_once($CFG->dirroot . '/question/engine/bank.php');
 
+use core_external\external_api;
+use core_external\external_function_parameters;
+use core_external\external_single_structure;
+use core_external\external_value;
 use local_ai_manager\manager;
 
 /**
@@ -51,6 +54,7 @@ class qtype_aitext_external extends external_api {
              'marksscheme' => new external_value(PARAM_RAW, 'The marks scheme'),
              'questiontext' => new external_value(PARAM_RAW, 'The question text'),
              'contextid'   => new external_value(PARAM_INT, 'The context id'),
+             'model'       => new external_value(PARAM_TEXT, 'The model chosen for the question', VALUE_DEFAULT, ''),
             ]
         );
     }
@@ -74,6 +78,7 @@ class qtype_aitext_external extends external_api {
      * @param string $marksscheme  The marks scheme instructions.
      * @param string $questiontext The question text content.
      * @param int    $contextid    The context id.
+     * @param string $model        The model chosen for the question, or an empty string for the default.
      * @return stdClass the AI feedback and marks
      */
     public static function fetch_ai_grade(
@@ -82,7 +87,8 @@ class qtype_aitext_external extends external_api {
         string $prompt,
         string $marksscheme,
         string $questiontext,
-        int $contextid
+        int $contextid,
+        string $model = ''
     ): stdClass {
         [
             'response'    => $response,
@@ -91,6 +97,7 @@ class qtype_aitext_external extends external_api {
             'marksscheme' => $marksscheme,
             'questiontext' => $questiontext,
             'contextid'   => $contextid,
+            'model'       => $model,
         ] = self::validate_parameters(
             self::fetch_ai_grade_parameters(),
             [
@@ -100,6 +107,7 @@ class qtype_aitext_external extends external_api {
                 'marksscheme' => $marksscheme,
                 'questiontext' => $questiontext,
                 'contextid'   => $contextid,
+                'model'       => $model,
             ]
         );
         $context = $contextid === 0 ? context_system::instance() : context::instance_by_id($contextid);
@@ -122,6 +130,8 @@ class qtype_aitext_external extends external_api {
         $aiquestion->qtype = \question_bank::get_qtype('aitext');
         // Provide the current question text for placeholder substitution.
         $aiquestion->questiontext = $questiontext;
+        // Evaluate with the model chosen on the form, as grading the question would.
+        $aiquestion->model = \qtype_aitext\local\ai_models::get_request_model($model);
         // Make sure we have the right data for AI to work with.
         if (!empty($response) && !empty($prompt) && $defaultmark > 0) {
             $fullaiprompt = $aiquestion->build_full_ai_prompt(

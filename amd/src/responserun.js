@@ -135,6 +135,9 @@ function clickSetup(contextid, Selectors, isExemplar) {
         // Include current question text for AI grading if referenced in prompt.
         const questiontextElem = document.getElementById('id_questiontext');
         const questiontext = questiontextElem ? questiontextElem.value : '';
+        // The model chosen for the question, a select or a hidden field depending on the backend.
+        const modelElem = document.getElementById('id_model');
+        const model = modelElem ? modelElem.value : '';
 
         if (sampleresponse.value === "" || aiprompt.value === "") {
             Notify.alert(strings.responsetester, strings.sampleresponseempty);
@@ -157,7 +160,8 @@ function clickSetup(contextid, Selectors, isExemplar) {
                 prompt: aiprompt.value,
                 marksscheme: marksscheme.value,
                 questiontext: questiontext,
-                contextid: contextid
+                contextid: contextid,
+                model: model
             },
             async: false
         }])[0].then(function(airesponse) {

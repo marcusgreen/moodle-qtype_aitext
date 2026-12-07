@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+With the Core AI subsystem backend and the Generic OpenAI compatible AI provider (aiprovider_genericopenai), each question can choose its model from those the provider offers, or use the provider default. The model is used for feedback, spellcheck and translation. The provider instance must have "Allow plugins to override the model" enabled; if it is not, the question form says so. The model field now holds names of up to 255 characters.
+
 With the Tool AI System (tool_aiconnect) backend, the model selected on a question is now used for its requests. Previously it was saved but ignored, and every request used the first model in the tool_aiconnect settings.
 https://github.com/marcusgreen/moodle-qtype_aitext/pull/107
 

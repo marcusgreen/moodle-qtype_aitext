@@ -296,6 +296,10 @@ class qtype_aitext_question extends question_graded_automatically {
                 userid: $USER->id,
                 prompttext: $prompt
             );
+            // Use the model selected for this question, if the AI provider supports choosing one.
+            if (!empty($this->model) && class_exists(\aiprovider_genericopenai\model_override::class)) {
+                \aiprovider_genericopenai\model_override::set_for_action($action, $this->model);
+            }
             $manager = \core\di::get(\core_ai\manager::class);
             $llmresponse = $manager->process_action($action);
             $responsedata = $llmresponse->get_response_data();

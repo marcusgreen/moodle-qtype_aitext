@@ -55,6 +55,15 @@ jobs:
           ref: main
           path: extra-plugins/deferred_for_aitext
 
+      - name: Checkout aiprovider_genericopenai
+        # The provider requires Moodle 5.2 or later.
+        if: ${{ matrix.moodle-branch != 'MOODLE_405_STABLE' }}
+        uses: actions/checkout@v3
+        with:
+          repository: marcusgreen/moodle-aiprovider_genericopenai
+          ref: main
+          path: extra-plugins/genericopenai
+
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
         with:

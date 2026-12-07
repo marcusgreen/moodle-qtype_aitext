@@ -30,6 +30,9 @@
   * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
   */
 class qtype_aitext_edit_form extends question_edit_form {
+    /** @var string[]|null The values the hidden model field may take, or null when model is a select. */
+    protected ?array $hiddenmodels = null;
+
     /**
      * Add aitext specific form fields for editing
      *
@@ -90,14 +93,29 @@ class qtype_aitext_edit_form extends question_edit_form {
         if (get_config('qtype_aitext', 'markprompt_required') == 1) {
             $mform->addRule('markscheme', get_string('markschememissing', 'qtype_aitext'), 'required');
         }
-        $models = explode(",", get_config('tool_aiconnect', 'model'));
-        if (count($models) > 1) {
-            $models = array_combine($models, $models);
+        $savedmodel = $this->question->options->model ?? '';
+        $models = \qtype_aitext\local\ai_models::get_form_options($savedmodel);
+        if ($models) {
             $mform->addElement('select', 'model', get_string('model', 'qtype_aitext'), $models);
+            // The help describes the models of the Generic OpenAI compatible AI provider.
+            if (get_config('qtype_aitext', 'backend') === 'core_ai_subsystem') {
+                $mform->addHelpButton('model', 'model', 'qtype_aitext');
+            }
         } else {
-            $mform->addElement('hidden', 'model', $models[0]);
+            if (\qtype_aitext\local\ai_models::is_override_disabled()) {
+                $mform->addElement(
+                    'static',
+                    'modeloverridedisabled',
+                    get_string('model', 'qtype_aitext'),
+                    get_string('modeloverridedisabled', 'qtype_aitext')
+                );
+            }
+            $hiddenmodel = \qtype_aitext\local\ai_models::get_hidden_model();
+            $mform->addElement('hidden', 'model', $hiddenmodel);
+            // A hidden field accepts any posted text, so validation() limits it to the default or the saved model.
+            $this->hiddenmodels = [$hiddenmodel, $savedmodel];
         }
-        $mform->setType('model', PARAM_RAW);
+        $mform->setType('model', PARAM_TEXT);
 
         // The question_edit_form that this class extends expects a general feedback field.
         $mform->addElement('html', '<div class="hidden">');
@@ -367,6 +385,9 @@ class qtype_aitext_edit_form extends question_edit_form {
             ) {
                 $errors['maxgroup'] = get_string('err_maxminmismatch', 'qtype_aitext');
             }
+        }
+        if ($this->hiddenmodels !== null && !in_array($fromform['model'] ?? '', $this->hiddenmodels, true)) {
+            $errors['model'] = get_string('err_modelinvalid', 'qtype_aitext');
         }
 
         return $errors;
