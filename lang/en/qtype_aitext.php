@@ -81,7 +81,6 @@ $string['err_maxwordlimit'] = 'Maximum word limit is enabled but is not set';
 $string['err_maxwordlimitnegative'] = 'Maximum word limit cannot be a negative number';
 $string['err_minwordlimit'] = 'Minimum word limit is enabled but is not set';
 $string['err_minwordlimitnegative'] = 'Minimum word limit cannot be a negative number';
-$string['err_modelinvalid'] = 'The model is not one the AI provider offers.';
 $string['err_nofeedback'] = 'No feedback was returned from the AI. The response could not be graded automatically.';
 $string['err_parammissing'] = 'Invalid parameters. Make sure you have a sample answer and prompt';
 $string['err_retrievingfeedback'] = 'Error retrieving feedback from the AI system: {$a}';

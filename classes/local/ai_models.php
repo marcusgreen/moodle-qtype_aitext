@@ -28,21 +28,29 @@ namespace qtype_aitext\local;
  */
 class ai_models {
     /**
+     * Get the enabled AI provider instances that can generate text, in the order the core AI subsystem tries them.
+     *
+     * @return \core_ai\provider[] The provider instances, empty if the core AI subsystem is not the backend.
+     */
+    private static function get_text_providers(): array {
+        if (get_config('qtype_aitext', 'backend') !== 'core_ai_subsystem') {
+            return [];
+        }
+        $action = \core_ai\aiactions\generate_text::class;
+        return \core\di::get(\core_ai\manager::class)->get_providers_for_actions([$action], true)[$action] ?? [];
+    }
+
+    /**
      * Get the enabled aiprovider_genericopenai instances that can generate text.
      *
      * @return \core_ai\provider[] The provider instances, empty if the provider is not installed or not used.
      */
     public static function get_genericopenai_providers(): array {
-        if (
-            get_config('qtype_aitext', 'backend') !== 'core_ai_subsystem'
-                || !class_exists(\aiprovider_genericopenai\model_override::class)
-        ) {
+        if (!class_exists(\aiprovider_genericopenai\model_override::class)) {
             return [];
         }
-        $action = \core_ai\aiactions\generate_text::class;
-        $providers = \core\di::get(\core_ai\manager::class)->get_providers_for_actions([$action], true)[$action] ?? [];
         return array_values(array_filter(
-            $providers,
+            self::get_text_providers(),
             fn(\core_ai\provider $provider): bool => $provider instanceof \aiprovider_genericopenai\provider,
         ));
     }
@@ -78,15 +86,12 @@ class ai_models {
      * @return string|null The model name, or null if it is not known.
      */
     public static function get_default_model(): ?string {
-        if (get_config('qtype_aitext', 'backend') !== 'core_ai_subsystem') {
-            return null;
-        }
-        $action = \core_ai\aiactions\generate_text::class;
-        $providers = \core\di::get(\core_ai\manager::class)->get_providers_for_actions([$action], true)[$action] ?? [];
+        $providers = self::get_text_providers();
         $provider = reset($providers);
         if (!$provider) {
             return null;
         }
+        $action = \core_ai\aiactions\generate_text::class;
         $model = trim((string) ($provider->actionconfig[$action]['settings']['model'] ?? ''));
         return $model !== '' ? $model : null;
     }
@@ -136,42 +141,25 @@ class ai_models {
     }
 
     /**
-     * Get the value of the hidden model field on the question form, used when there is no model to choose.
-     *
-     * @return string The only tool_aiconnect model with the tool_aimanager backend, otherwise an empty string for the
-     *     provider default.
-     */
-    public static function get_hidden_model(): string {
-        if (get_config('qtype_aitext', 'backend') !== 'tool_aimanager') {
-            return '';
-        }
-        return self::get_aiconnect_models()[0] ?? '';
-    }
-
-    /**
      * Get the model to use for a request when the model comes from the client, as when a response is evaluated on the
      * question form.
      *
-     * Only a model the backend offers is used, so a request cannot name any model it likes. Any other model gives the
-     * default, as the provider would use the default for a model it does not offer.
+     * With the core AI subsystem the model is passed on as it is, as aiprovider_genericopenai ignores a model the
+     * provider instance does not allow or offer. tool_aiconnect does no such check, so only its own models are used.
      *
      * @param string $model The model asked for.
      * @return string The model, or an empty string for the default.
      */
     public static function get_request_model(string $model): string {
         $model = trim($model);
-        if ($model === '') {
-            return '';
-        }
         $backend = get_config('qtype_aitext', 'backend');
         if ($backend === 'core_ai_subsystem') {
-            $offered = array_keys(self::get_model_options());
-        } else if ($backend === 'tool_aimanager') {
-            $offered = self::get_aiconnect_models();
-        } else {
-            $offered = [];
+            return $model;
         }
-        return in_array($model, $offered, true) ? $model : '';
+        if ($backend === 'tool_aimanager' && in_array($model, self::get_aiconnect_models(), true)) {
+            return $model;
+        }
+        return '';
     }
 
     /**
@@ -181,11 +169,7 @@ class ai_models {
      */
     public static function is_override_disabled(): bool {
         $providers = self::get_genericopenai_providers();
-        foreach ($providers as $provider) {
-            if (\aiprovider_genericopenai\model_override::is_override_allowed($provider)) {
-                return false;
-            }
-        }
-        return $providers !== [];
+        $allowed = array_filter($providers, [\aiprovider_genericopenai\model_override::class, 'is_override_allowed']);
+        return $providers && !$allowed;
     }
 }

@@ -30,9 +30,6 @@
   * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
   */
 class qtype_aitext_edit_form extends question_edit_form {
-    /** @var string[]|null The values the hidden model field may take, or null when model is a select. */
-    protected ?array $hiddenmodels = null;
-
     /**
      * Add aitext specific form fields for editing
      *
@@ -110,10 +107,8 @@ class qtype_aitext_edit_form extends question_edit_form {
                     get_string('modeloverridedisabled', 'qtype_aitext')
                 );
             }
-            $hiddenmodel = \qtype_aitext\local\ai_models::get_hidden_model();
-            $mform->addElement('hidden', 'model', $hiddenmodel);
-            // A hidden field accepts any posted text, so validation() limits it to the default or the saved model.
-            $this->hiddenmodels = [$hiddenmodel, $savedmodel];
+            // An empty model is the backend default. A saved model is filled in by set_data().
+            $mform->addElement('hidden', 'model', '');
         }
         $mform->setType('model', PARAM_TEXT);
 
@@ -385,9 +380,6 @@ class qtype_aitext_edit_form extends question_edit_form {
             ) {
                 $errors['maxgroup'] = get_string('err_maxminmismatch', 'qtype_aitext');
             }
-        }
-        if ($this->hiddenmodels !== null && !in_array($fromform['model'] ?? '', $this->hiddenmodels, true)) {
-            $errors['model'] = get_string('err_modelinvalid', 'qtype_aitext');
         }
 
         return $errors;
