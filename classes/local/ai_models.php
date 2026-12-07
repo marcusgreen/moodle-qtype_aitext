@@ -144,22 +144,26 @@ class ai_models {
      * Get the model to use for a request when the model comes from the client, as when a response is evaluated on the
      * question form.
      *
-     * With the core AI subsystem the model is passed on as it is, as aiprovider_genericopenai ignores a model the
-     * provider instance does not allow or offer. tool_aiconnect does no such check, so only its own models are used.
+     * Only a model the backend offers is used, so a request cannot name any model it likes. Any other model gives the
+     * default, as the provider would use the default for a model it does not offer.
      *
      * @param string $model The model asked for.
      * @return string The model, or an empty string for the default.
      */
     public static function get_request_model(string $model): string {
         $model = trim($model);
+        if ($model === '') {
+            return '';
+        }
         $backend = get_config('qtype_aitext', 'backend');
         if ($backend === 'core_ai_subsystem') {
-            return $model;
+            $offered = array_keys(self::get_model_options());
+        } else if ($backend === 'tool_aimanager') {
+            $offered = self::get_aiconnect_models();
+        } else {
+            $offered = [];
         }
-        if ($backend === 'tool_aimanager' && in_array($model, self::get_aiconnect_models(), true)) {
-            return $model;
-        }
-        return '';
+        return in_array($model, $offered, true) ? $model : '';
     }
 
     /**
@@ -169,7 +173,11 @@ class ai_models {
      */
     public static function is_override_disabled(): bool {
         $providers = self::get_genericopenai_providers();
-        $allowed = array_filter($providers, [\aiprovider_genericopenai\model_override::class, 'is_override_allowed']);
-        return $providers && !$allowed;
+        foreach ($providers as $provider) {
+            if (\aiprovider_genericopenai\model_override::is_override_allowed($provider)) {
+                return false;
+            }
+        }
+        return $providers !== [];
     }
 }

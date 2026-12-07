@@ -178,11 +178,15 @@ final class ai_models_test extends \advanced_testcase {
     }
 
     /**
-     * Test a model from the client is passed to the core AI subsystem, but only used with tool_aiconnect if it offers it.
+     * Test a model from the client is only used if the backend offers it.
      */
     public function test_request_model(): void {
+        $this->create_provider(true, ['model-a', 'model-b']);
+
+        $this->assertSame('model-b', ai_models::get_request_model('model-b'));
         $this->assertSame('model-b', ai_models::get_request_model(' model-b '));
         $this->assertSame('', ai_models::get_request_model(''));
+        $this->assertSame('', ai_models::get_request_model('not-offered'));
 
         set_config('backend', 'tool_aimanager', 'qtype_aitext');
         set_config('model', 'gpt-4, gpt-4o', 'tool_aiconnect');
