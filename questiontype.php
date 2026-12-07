@@ -191,13 +191,8 @@ class qtype_aitext extends question_type {
         parent::get_question_options($question);
         $question->sampleresponses = $this->get_sampleresponses($question);
 
-        // Legacy questions may not have a model set, so assign the first in the tool_aiconnect settings.
-        // Other backends treat an empty model as the provider default.
-        if (empty($question->model) && get_config('qtype_aitext', 'backend') == 'tool_aimanager') {
-            $question->model = \qtype_aitext\local\ai_models::get_aiconnect_models()[0] ?? '';
-        } else {
-            $question->model = $questiondata->options->model;
-        }
+        // An empty model is the backend default, as with legacy questions that have no model set.
+        $question->model = $questiondata->options->model;
     }
 
     /**

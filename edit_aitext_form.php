@@ -107,7 +107,7 @@ class qtype_aitext_edit_form extends question_edit_form {
                     get_string('modeloverridedisabled', 'qtype_aitext')
                 );
             }
-            // An empty model is the backend default. A saved model is filled in by set_data().
+            // An empty model is the backend default. set_data() fills in a saved model from the extra question fields.
             $mform->addElement('hidden', 'model', '');
         }
         $mform->setType('model', PARAM_TEXT);
