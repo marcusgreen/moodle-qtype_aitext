@@ -90,8 +90,10 @@ class qtype_aitext_edit_form extends question_edit_form {
         if (get_config('qtype_aitext', 'markprompt_required') == 1) {
             $mform->addRule('markscheme', get_string('markschememissing', 'qtype_aitext'), 'required');
         }
-        $models = explode(",", get_config('tool_aiconnect', 'model'));
-        if (count($models) > 1) {
+        // Only the tool_aiconnect backend (setting value tool_aimanager) uses a per-question model.
+        $backend = get_config('qtype_aitext', 'backend');
+        $models = explode(",", (string) get_config('tool_aiconnect', 'model'));
+        if ($backend === 'tool_aimanager' && count($models) > 1) {
             $models = array_combine($models, $models);
             $mform->addElement('select', 'model', get_string('model', 'qtype_aitext'), $models);
         } else {
