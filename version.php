@@ -25,7 +25,7 @@
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'qtype_aitext';
-$plugin->version = 2026120400;
+$plugin->version = 2026120700;
 $plugin->requires = 2024100700;  // Moodle 4.5.
 $plugin->release = '2.2.0';
 $plugin->supported = [405, 503];

@@ -5,6 +5,8 @@
 With the Tool AI System (tool_aiconnect) backend, the model selected on a question is now used for its requests. Previously it was saved but ignored, and every request used the first model in the tool_aiconnect settings.
 https://github.com/marcusgreen/moodle-qtype_aitext/pull/107
 
+A "Generate sample responses" button in the Response Tester asks the AI for a spread of sample responses, from excellent down to weak, based on the question text, AI prompt and mark scheme, and adds them to the sample response fields. The first is always a random nonsense string so the marking guide can be checked against garbage input. The number box next to the button sets how many are created (up to 20). Existing sample responses are kept, and generation works even when every sample response has been deleted.
+
 ## Release 2.2.0 Dec 2026
 
 Teachers can now add an exemplar response to each question. It is used by "Fill in correct responses" when previewing, and shown to students as the right answer when the quiz review options include "Right answer". The exemplar can be evaluated in the Response Tester like a sample response, and a warning is shown if it scores below full marks, so teachers can check that the AI prompt and mark scheme reward it.

@@ -54,7 +54,6 @@ class qtype_aitext_edit_form extends question_edit_form {
 
         // Spelling correction.
         $mform->addElement('checkbox', 'spellcheck', get_string('automatic_spellcheck', 'qtype_aitext'));
-        $mform->addHelpButton('spellcheck', 'automatic_spellcheck', 'qtype_aitext');
 
         // Ai prompt.
         $mform->addElement(
@@ -142,6 +141,58 @@ class qtype_aitext_edit_form extends question_edit_form {
         }
         $mform->setType('exemplar', PARAM_RAW);
 
+        // Developer aid: ask the AI to generate a spread of varied-quality test responses
+        // and add them to the sample response fields below (nonsense string first). The number
+        // box next to the button sets how many responses are created. The JS posts the
+        // responses back through the hidden field and no-submit button so the form itself
+        // builds the rows; see add_generated_responses().
+        $mform->addElement('hidden', 'generatedresponses', '');
+        $mform->setType('generatedresponses', PARAM_RAW);
+        $gengroup = [
+            $mform->createElement(
+                'button',
+                'gentestresponsesbtn',
+                get_string('gentestresponses', 'qtype_aitext'),
+                ['id' => 'id_gentestresponsesbtn']
+            ),
+            $mform->createElement(
+                'text',
+                'numtestresponses',
+                '',
+                [
+                    'id'        => 'id_numtestresponses',
+                    'size'      => 2,
+                    'maxlength' => 2,
+                    'title'     => get_string('numtestresponses', 'qtype_aitext'),
+                ]
+            ),
+            $mform->createElement(
+                'submit',
+                'gentestresponsesadd',
+                get_string('gentestresponses', 'qtype_aitext'),
+                [
+                    'id' => 'id_gentestresponsesadd',
+                    // Like the repeat "Delete" buttons: skip client validation so a
+                    // form with empty required fields can still add the responses.
+                    'data-skip-validation' => 1,
+                    'data-no-submit' => 1,
+                    'onclick' => 'skipClientValidation = true;',
+                ],
+                false,
+                ['customclassoverride' => 'd-none']
+            ),
+        ];
+        $mform->addGroup($gengroup, 'gentestresponsesgroup', get_string('gentestresponses', 'qtype_aitext'), ' ', false);
+        $mform->setType('numtestresponses', PARAM_INT);
+        $mform->setDefault('numtestresponses', 4);
+        $mform->addHelpButton('gentestresponsesgroup', 'gentestresponses', 'qtype_aitext');
+        $mform->addElement(
+            'static',
+            'gentestresponsesstatus',
+            '',
+            '<div id="id_gentestresponsesstatus"></div>'
+        );
+
         $evaloptions = ['cols' => 50, 'rows' => 5, 'disabled' => 'disabled' ];
         $repeatarray = [
             $mform->createElement('static', 'spinner', '', '<div class =" col-md-9" id="id_spinner"></div>'),
@@ -171,6 +222,7 @@ class qtype_aitext_edit_form extends question_edit_form {
         $mform->setType('optionid', PARAM_INT);
         $samplecount = $this->get_sample_count();
         $mform->registerNoSubmitButton('delete');
+        $mform->registerNoSubmitButton('gentestresponsesadd');
         $this->repeat_elements(
             $repeatarray,
             $samplecount,
@@ -186,7 +238,7 @@ class qtype_aitext_edit_form extends question_edit_form {
         $mform->setType('option', PARAM_CLEANHTML);
 
         $mform->addElement('header', 'responseoptions', get_string('responseoptions', 'qtype_aitext'));
-        $mform->setExpanded('responseoptions', false);
+        $mform->setExpanded('responseoptions');
 
         $mform->addElement(
             'select',
@@ -245,6 +297,9 @@ class qtype_aitext_edit_form extends question_edit_form {
         // Load any JS that we need to make things happen, specifically the prompt tester.
         $PAGE->requires->js_call_amd('qtype_aitext/responserun', 'init', [$this->context->id]);
 
+        // Generate-test-responses button handler.
+        $PAGE->requires->js_call_amd('qtype_aitext/generatetests', 'init', [$this->context->id]);
+
         // Initialize expert mode template button.
         $experttemplate = get_config('qtype_aitext', 'prompttemplate');
         if (empty($experttemplate)) {
@@ -255,6 +310,55 @@ class qtype_aitext_edit_form extends question_edit_form {
             $roleprompt = get_string('defaultroleprompt', 'qtype_aitext');
         }
         $PAGE->requires->js_call_amd('qtype_aitext/expertmode', 'init', [$experttemplate, $roleprompt]);
+    }
+
+    /**
+     * Finish the form once submitted data is known.
+     */
+    public function definition_after_data() {
+        parent::definition_after_data();
+        $this->add_generated_responses();
+    }
+
+    /**
+     * Put AI generated test responses posted back by the generatetests JS into the
+     * sample response rows.
+     *
+     * The JS has already raised option_repeats so there are enough rows; empty rows
+     * are filled in order and existing responses are left alone.
+     */
+    protected function add_generated_responses(): void {
+        $mform = $this->_form;
+        $raw = $this->optional_param('generatedresponses', '', PARAM_RAW);
+        // Never echo the posted responses back, so they are only added once.
+        $mform->setConstant('generatedresponses', '');
+        if ($raw === '') {
+            return;
+        }
+        $responses = json_decode($raw, true);
+        if (!is_array($responses)) {
+            return;
+        }
+        $responses = array_values(array_filter($responses, 'is_string'));
+        $repeats = $this->optional_param('option_repeats', 0, PARAM_INT);
+
+        $fill = [];
+        for ($i = 0; $i < $repeats && count($fill) < count($responses); $i++) {
+            $name = "sampleresponses[$i]";
+            if ($mform->elementExists($name) && trim((string) $mform->getElementValue($name)) === '') {
+                $fill[$i] = $responses[count($fill)];
+            }
+        }
+        if (!$fill) {
+            return;
+        }
+        $mform->setConstants(['sampleresponses' => $fill]);
+        $mform->setExpanded('responsetest');
+        $mform->getElement('gentestresponsesstatus')->setValue(
+            '<div id="id_gentestresponsesstatus"><span class="text-success">'
+            . get_string('gentestresponseswritten', 'qtype_aitext', count($fill))
+            . '</span></div>'
+        );
     }
 
     /**
