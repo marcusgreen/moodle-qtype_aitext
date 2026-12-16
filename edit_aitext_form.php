@@ -194,10 +194,37 @@ class qtype_aitext_edit_form extends question_edit_form {
             '<div id="id_gentestresponsesstatus"></div>'
         );
 
+        // Grade every sample response in turn and compare the AI marks with the expected marks.
+        // The tolerance is only used for this comparison and is not saved.
+        $evalallgroup = [
+            $mform->createElement(
+                'button',
+                'evaluateallbtn',
+                get_string('evaluateall', 'qtype_aitext'),
+                ['id' => 'id_evaluateallbtn']
+            ),
+            $mform->createElement(
+                'text',
+                'evaluatetolerance',
+                '',
+                [
+                    'id'    => 'id_evaluatetolerance',
+                    'size'  => 3,
+                    'title' => get_string('evaluatetolerance', 'qtype_aitext'),
+                ]
+            ),
+        ];
+        $mform->addGroup($evalallgroup, 'evaluateallgroup', get_string('evaluateall', 'qtype_aitext'), ' ', false);
+        $mform->setType('evaluatetolerance', PARAM_FLOAT);
+        $mform->setDefault('evaluatetolerance', 0.5);
+        $mform->addHelpButton('evaluateallgroup', 'evaluateall', 'qtype_aitext');
+        $mform->addElement('static', 'evaluateallstatus', '', '<div id="id_evaluateallstatus" aria-live="polite"></div>');
+
         $evaloptions = ['cols' => 50, 'rows' => 5, 'disabled' => 'disabled' ];
         $repeatarray = [
             $mform->createElement('static', 'spinner', '', '<div class =" col-md-9" id="id_spinner"></div>'),
             $mform->createElement('textarea', 'sampleresponses', get_string('sampleresponse', 'qtype_aitext'), $answeroptions),
+            $mform->createElement('text', 'expectedmarks', get_string('expectedmark', 'qtype_aitext'), ['size' => 12]),
             // Wrap the evaluation output in the same grid column width as Moodle form items (label + element pattern).
             $mform->createElement(
                 'html',
@@ -218,6 +245,7 @@ class qtype_aitext_edit_form extends question_edit_form {
 
         $repeateloptions = [];
         $mform->setType('sampleresponses', PARAM_CLEANHTML);
+        $mform->setType('expectedmarks', PARAM_RAW_TRIMMED);
         // Element id ampleresponseeval is static HTML; no input expected from user.
 
         $mform->setType('optionid', PARAM_INT);
@@ -319,6 +347,44 @@ class qtype_aitext_edit_form extends question_edit_form {
     public function definition_after_data() {
         parent::definition_after_data();
         $this->add_generated_responses();
+        $this->suggest_expected_marks();
+    }
+
+    /**
+     * Show the mark suggested in a sample response's {{expected: N/M ...}} annotation
+     * as the placeholder of its expected mark field.
+     *
+     * Generated responses carry the mark the AI aimed for. It is only a suggestion:
+     * the AI wrote the answer to fit that mark, so comparing its grading against it
+     * would be circular. The teacher has to type the mark in for it to be used.
+     */
+    protected function suggest_expected_marks(): void {
+        $mform = $this->_form;
+        $repeats = $this->optional_param('option_repeats', $this->get_sample_count(), PARAM_INT);
+        for ($i = 0; $i < $repeats; $i++) {
+            $name = "expectedmarks[$i]";
+            if (!$mform->elementExists($name) || !$mform->elementExists("sampleresponses[$i]")) {
+                continue;
+            }
+            $mark = self::get_suggested_mark((string) $mform->getElementValue("sampleresponses[$i]"));
+            if ($mark !== null) {
+                $suggestion = get_string('expectedmarksuggested', 'qtype_aitext', $mark);
+                $mform->getElement($name)->updateAttributes(['placeholder' => $suggestion, 'title' => $suggestion]);
+            }
+        }
+    }
+
+    /**
+     * Get the mark from an {{expected: N/M ...}} annotation at the start of a sample response.
+     *
+     * @param string $response the sample response
+     * @return string|null the mark, or null if there is no annotation
+     */
+    public static function get_suggested_mark(string $response): ?string {
+        if (preg_match('~^\s*\{\{\s*expected\s*:\s*(\d+(?:\.\d+)?)~i', $response, $matches)) {
+            return $matches[1];
+        }
+        return null;
     }
 
     /**
@@ -344,16 +410,24 @@ class qtype_aitext_edit_form extends question_edit_form {
         $repeats = $this->optional_param('option_repeats', 0, PARAM_INT);
 
         $fill = [];
+        $marks = [];
         for ($i = 0; $i < $repeats && count($fill) < count($responses); $i++) {
             $name = "sampleresponses[$i]";
             if ($mform->elementExists($name) && trim((string) $mform->getElementValue($name)) === '') {
                 $fill[$i] = $responses[count($fill)];
+                // The first response is always the nonsense string, which should score nothing.
+                if (count($fill) === 1 && $mform->elementExists("expectedmarks[$i]")) {
+                    $marks[$i] = '0';
+                }
             }
         }
         if (!$fill) {
             return;
         }
         $mform->setConstants(['sampleresponses' => $fill]);
+        if ($marks) {
+            $mform->setConstants(['expectedmarks' => $marks]);
+        }
         $mform->setExpanded('responsetest');
         $mform->getElement('gentestresponsesstatus')->setValue(
             '<div id="id_gentestresponsesstatus"><span class="text-success">'
@@ -403,8 +477,10 @@ class qtype_aitext_edit_form extends question_edit_form {
         $question->spellcheck = $question->options->spellcheck;
         // Make the count start from 0 like the repeat array elements.
         $question->sampleresponses = [];
+        $question->expectedmarks = [];
         foreach ($question->options->sampleresponses as $sampleresponse) {
             $question->sampleresponses[] = $sampleresponse->response;
+            $question->expectedmarks[] = isset($sampleresponse->expectedmark) ? (string) (float) $sampleresponse->expectedmark : '';
         }
 
         $question->responsetemplate = [
@@ -465,6 +541,16 @@ class qtype_aitext_edit_form extends question_edit_form {
                 $errors['maxgroup'] = get_string('err_maxwordlimit', 'qtype_aitext');
             }
         }
+        foreach ($fromform['expectedmarks'] ?? [] as $key => $mark) {
+            $mark = trim((string) $mark);
+            if ($mark === '' || trim((string) ($fromform['sampleresponses'][$key] ?? '')) === '') {
+                continue;
+            }
+            if (!is_numeric($mark) || $mark < 0 || $mark > ($fromform['defaultmark'] ?? 0)) {
+                $errors["expectedmarks[$key]"] = get_string('err_expectedmark', 'qtype_aitext', $fromform['defaultmark'] ?? 0);
+            }
+        }
+
         if (isset($fromform['maxwordenabled']) && isset($fromform['minwordenabled'])) {
             if (
                 $fromform['maxwordlimit'] < $fromform['minwordlimit'] &&

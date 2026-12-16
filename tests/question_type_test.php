@@ -197,6 +197,71 @@ final class question_type_test extends \advanced_testcase {
     }
 
     /**
+     * Expected marks are saved with their sample responses, and empty or invalid ones are stored as null.
+     *
+     * @covers ::save_question_options()
+     * @covers ::get_question_options()
+     */
+    public function test_save_question_options_stores_expected_marks(): void {
+        global $DB, $CFG;
+        require_once($CFG->dirroot . '/question/type/aitext/tests/helper.php');
+        $this->resetAfterTest();
+        $this->setAdminUser();
+
+        $generator = $this->getDataGenerator()->get_plugin_generator('core_question');
+        $category = $generator->create_question_category();
+        $question = $generator->create_question('aitext', 'editor', ['category' => $category->id]);
+
+        $formdata = (new \qtype_aitext_test_helper())->get_aitext_question_form_data_editor();
+        $formdata->id = $question->id;
+        $formdata->context = \context::instance_by_id($category->contextid);
+        // Keys follow the form's repeat indexes; the blank response at 1 is skipped with its mark.
+        $formdata->sampleresponses = [0 => 'first', 1 => ' ', 2 => 'third', 3 => 'fourth'];
+        $formdata->expectedmarks = [0 => '2.5', 1 => '1', 2 => '', 3 => 'abc'];
+        $this->qtype->save_question_options($formdata);
+
+        $marks = $DB->get_records_menu(
+            'qtype_aitext_sampleresponses',
+            ['question' => $question->id],
+            'id ASC',
+            'response, expectedmark'
+        );
+        $this->assertCount(3, $marks);
+        $this->assertEqualsWithDelta(2.5, $marks['first'], 0.0001);
+        $this->assertNull($marks['third']);
+        $this->assertNull($marks['fourth']);
+    }
+
+    /**
+     * Expected marks survive a Moodle XML export and import.
+     *
+     * @covers ::export_to_xml
+     * @covers ::import_from_xml
+     */
+    public function test_xml_round_trip_includes_expected_marks(): void {
+        global $CFG, $DB;
+        require_once($CFG->libdir . '/xmlize.php');
+        require_once($CFG->dirroot . '/question/format/xml/format.php');
+        $this->resetAfterTest();
+        $this->setAdminUser();
+
+        $generator = $this->getDataGenerator()->get_plugin_generator('core_question');
+        $category = $generator->create_question_category();
+        $question = $generator->create_question('aitext', 'editor', ['category' => $category->id]);
+        $DB->set_field('qtype_aitext_sampleresponses', 'expectedmark', 0.5, ['question' => $question->id]);
+        $DB->insert_record('qtype_aitext_sampleresponses', ['question' => $question->id, 'response' => 'No mark']);
+
+        $questiondata = \question_bank::load_question_data($question->id);
+        $xml = (new \qformat_xml())->writequestion($questiondata);
+        $this->assertSame(1, substr_count($xml, '<expectedmark>'));
+
+        $xmldata = class_exists(\core\xml_parser::class) ? (new \core\xml_parser())->parse($xml) : \xmlize($xml);
+        $imported = (new \qformat_xml())->try_importing_using_qtypes($xmldata['question'], null, null, 'aitext');
+        $this->assertEquals(['response1', 'No mark'], array_values($imported->sampleresponses));
+        $this->assertEquals(['0.5', ''], array_values($imported->expectedmarks));
+    }
+
+    /**
      * Test the exemplar survives a Moodle XML export and import.
      *
      * @covers ::export_to_xml

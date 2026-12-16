@@ -100,7 +100,8 @@ final class external_test extends \advanced_testcase {
 
         $this->assertTrue($result->status);
         $this->assertCount(1, $result->responses);
-        $this->assertStringStartsWith('{{Random nonsense string', $result->responses[0]);
+        $this->assertStringStartsWith('{{expected: 0/', $result->responses[0]);
+        $this->assertStringContainsString('Random nonsense string', $result->responses[0]);
         $this->assertSame(get_string('gentestresponseswritten', 'qtype_aitext', 1), $result->message);
     }
 

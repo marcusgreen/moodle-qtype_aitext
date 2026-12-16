@@ -7,6 +7,8 @@ https://github.com/marcusgreen/moodle-qtype_aitext/pull/107
 
 A "Generate sample responses" button in the Response Tester asks the AI for a spread of sample responses, from excellent down to weak, based on the question text, AI prompt and mark scheme, and adds them to the sample response fields. The first is always a random nonsense string so the marking guide can be checked against garbage input. The number box next to the button sets how many are created (up to 20). Existing sample responses are kept, and generation works even when every sample response has been deleted.
 
+Each sample response in the Response Tester can now have an expected mark, saved with the question and included in backups and Moodle XML exports. An "Evaluate all" button grades every sample response in turn and compares the AI marks with the expected marks, showing how many were within the tolerance set next to the button, the average difference and the largest difference. Generated sample responses show the mark the AI aimed for as a suggestion in the expected mark field, which the teacher types in if they agree; the nonsense string gets an expected mark of 0.
+
 ## Release 2.2.0 Dec 2026
 
 Teachers can now add an exemplar response to each question. It is used by "Fill in correct responses" when previewing, and shown to students as the right answer when the quiz review options include "Right answer". The exemplar can be evaluated in the Response Tester like a sample response, and a warning is shown if it scores below full marks, so teachers can check that the AI prompt and mark scheme reward it.

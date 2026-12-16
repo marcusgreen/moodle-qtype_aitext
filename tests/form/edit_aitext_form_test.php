@@ -41,12 +41,22 @@ final class edit_aitext_form_test extends \advanced_testcase {
     }
 
     /**
-     * Build the edit form for a new question as if the given data had been posted.
+     * Build the edit form for a new question as if the given data had been posted, and render it.
      *
      * @param array $post the posted form data
      * @return string the rendered form
      */
     private function render_posted_form(array $post): string {
+        return $this->make_form($post)->render();
+    }
+
+    /**
+     * Build the edit form for a new question as if the given data had been posted.
+     *
+     * @param array $post the posted form data
+     * @return \qtype_aitext_edit_form
+     */
+    private function make_form(array $post): \qtype_aitext_edit_form {
         global $PAGE, $USER;
         $this->resetAfterTest();
         $this->setAdminUser();
@@ -74,13 +84,12 @@ final class edit_aitext_form_test extends \advanced_testcase {
             '_qf__qtype_aitext_edit_form' => 1,
         ], $post);
 
-        $form = new \qtype_aitext_edit_form(
+        return new \qtype_aitext_edit_form(
             new \moodle_url('/'),
             $question,
             $category,
             new \core_question\local\bank\question_edit_contexts($bankcontext)
         );
-        return $form->render();
     }
 
     /**
@@ -123,6 +132,102 @@ final class edit_aitext_form_test extends \advanced_testcase {
         ]);
 
         $this->assertSame([1 => 'First', 2 => 'Second'], $this->sample_rows($html));
+    }
+
+    /**
+     * The nonsense string, always the first generated response, gets an expected mark of 0.
+     */
+    public function test_generated_nonsense_row_expects_zero(): void {
+        $html = $this->render_posted_form([
+            'option_repeats' => 3,
+            'sampleresponses' => ['Kept', '', ''],
+            'expectedmarks' => ['3', '', ''],
+            'generatedresponses' => json_encode(["{{expected: 0/5. Nonsense}}\nxq7", "{{expected: 4/5. Good}}\nAnswer"]),
+        ]);
+
+        $this->assertSame([0 => '3', 1 => '0', 2 => ''], $this->expected_marks($html));
+    }
+
+    /**
+     * The mark in an {{expected: ...}} annotation is shown as a placeholder, not filled in.
+     */
+    public function test_annotated_mark_is_suggested(): void {
+        $html = $this->render_posted_form([
+            'option_repeats' => 2,
+            'sampleresponses' => ["{{expected: 4/5. Good answer}}\nFrogs", 'Plain'],
+        ]);
+
+        $suggested = get_string('expectedmarksuggested', 'qtype_aitext', '4');
+        $this->assertMatchesRegularExpression(
+            '~name="expectedmarks\[0\]"[^>]*placeholder="' . preg_quote($suggested, '~') . '"~',
+            $html
+        );
+        $this->assertDoesNotMatchRegularExpression('~name="expectedmarks\[1\]"[^>]*placeholder=~', $html);
+        $this->assertSame([0 => '', 1 => ''], $this->expected_marks($html));
+    }
+
+    /**
+     * Marks are read only from an {{expected: N...}} annotation at the start of a response.
+     *
+     * @dataProvider suggested_mark_provider
+     * @param string $response the sample response
+     * @param string|null $mark the expected suggestion
+     */
+    public function test_get_suggested_mark(string $response, ?string $mark): void {
+        $this->assertSame($mark, \qtype_aitext_edit_form::get_suggested_mark($response));
+    }
+
+    /**
+     * Responses and the suggestion read from each.
+     *
+     * @return array
+     */
+    public static function suggested_mark_provider(): array {
+        return [
+            'whole' => ["{{expected: 4/5. Good}}\nText", '4'],
+            'decimal' => ['{{ Expected : 2.5/5 }} Text', '2.5'],
+            'no maximum' => ['{{expected: 3}}', '3'],
+            'leading space' => ["  \n{{expected: 1/5}}", '1'],
+            'other annotation' => ['{{Excellent answer, expected full marks}}', null],
+            'not at start' => ['Text {{expected: 4/5}}', null],
+            'plain' => ['Text', null],
+        ];
+    }
+
+    /**
+     * Expected marks must be numbers from 0 to the default mark, unless the response is empty.
+     */
+    public function test_expected_mark_validation(): void {
+        $form = $this->make_form([]);
+        $errors = $form->validation([
+            'category' => '0,0',
+            'defaultmark' => 5,
+            'sampleresponses' => ['a', 'b', 'c', 'd', '', 'f'],
+            'expectedmarks' => ['5', '0', '-1', '5.5', 'abc', 'abc'],
+        ], []);
+
+        $this->assertArrayNotHasKey('expectedmarks[0]', $errors);
+        $this->assertArrayNotHasKey('expectedmarks[1]', $errors);
+        $this->assertArrayHasKey('expectedmarks[2]', $errors);
+        $this->assertArrayHasKey('expectedmarks[3]', $errors);
+        $this->assertArrayNotHasKey('expectedmarks[4]', $errors);
+        $this->assertArrayHasKey('expectedmarks[5]', $errors);
+    }
+
+    /**
+     * Get the value of each expected mark field, keyed by row index.
+     *
+     * @param string $html the rendered form
+     * @return string[]
+     */
+    private function expected_marks(string $html): array {
+        preg_match_all('~<input[^>]*name="expectedmarks\[(\d+)\]"[^>]*>~', $html, $matches);
+        $marks = [];
+        foreach ($matches[1] as $i => $idx) {
+            preg_match('~value="([^"]*)"~', $matches[0][$i], $value);
+            $marks[(int) $idx] = $value[1] ?? '';
+        }
+        return $marks;
     }
 
     /**

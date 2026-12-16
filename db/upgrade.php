@@ -140,5 +140,17 @@ function xmldb_qtype_aitext_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026103100, 'qtype', 'aitext');
     }
 
+    if ($oldversion < 2026121600) {
+        // Define field expectedmark to be added to qtype_aitext_sampleresponses.
+        $table = new xmldb_table('qtype_aitext_sampleresponses');
+        $field = new xmldb_field('expectedmark', XMLDB_TYPE_NUMBER, '12, 7', null, null, null, null, 'response');
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+
+        // Aitext savepoint reached.
+        upgrade_plugin_savepoint(true, 2026121600, 'qtype', 'aitext');
+    }
+
     return true;
 }
