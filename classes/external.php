@@ -248,7 +248,10 @@ class qtype_aitext_external extends external_api {
         // needs to write the remaining, quality-spanning answers. Each sample is
         // prefixed with a {{...}} comment describing its purpose.
         $gibberish = random_string(random_int(5, 10));
-        $responses = ['{{Random nonsense string to check the marking guide handles garbage input}}' . "\n" . $gibberish];
+        $responses = [
+            '{{expected: 0/' . $defaultmark . '. Random nonsense string to check the marking guide handles garbage input}}'
+            . "\n" . $gibberish,
+        ];
         $airequested = $numresponses - 1;
 
         if ($airequested > 0) {
@@ -336,16 +339,18 @@ containing only five dashes (-----).
 The responses must range from an excellent answer worth {$defaultmark}/{$defaultmark}
 down to a weak answer worth few marks, spread evenly across that range.
 
-Begin each sample with a comment of the form {{...}} on its own line that briefly
-explains the purpose of that sample (its intended quality and expected marks),
-followed by the response body written as plausible prose a real student would submit.
+Begin each sample with a comment on its own line in exactly this form:
+{{expected: N/{$defaultmark}. purpose}}
+where N is the mark the sample is written to earn under the marking scheme (a number
+between 0 and {$defaultmark}) and purpose briefly explains its intended quality.
+Follow it with the response body written as plausible prose a real student would submit.
 
 For example (for two responses):
 
-{{Excellent answer, expected full marks}}
+{{expected: {$defaultmark}/{$defaultmark}. Excellent answer covering every point}}
 <excellent response>
 -----
-{{Weak answer, expected few marks}}
+{{expected: 1/{$defaultmark}. Weak answer that only names the topic}}
 <poor response>
 
 Apart from the {{...}} comment line, do not include any headings, labels, grades or

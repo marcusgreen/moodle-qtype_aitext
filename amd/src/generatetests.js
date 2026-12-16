@@ -41,11 +41,12 @@ export const init = (contextid) => {
         {key: 'responsetester', component: 'qtype_aitext'},
         {key: 'gentestresponsesempty', component: 'qtype_aitext'},
         {key: 'loading', component: 'moodle'},
-    ]).done(function(s) {
+    ]).then(function(s) {
         strings.responsetester = s[0];
         strings.gentestresponsesempty = s[1];
         strings.loading = s[2];
-    });
+        return true;
+    }).catch(displayException);
 
     btn.addEventListener('click', () => {
         const questiontextElem = document.getElementById('id_questiontext');
@@ -95,7 +96,7 @@ export const init = (contextid) => {
                 status.innerHTML = '<span class="' + cls + '">' + response.message + '</span>';
             }
             return true;
-        }).fail(error => {
+        }).catch(error => {
             if (status) {
                 status.innerHTML = '';
             }
