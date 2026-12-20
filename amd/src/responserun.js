@@ -28,6 +28,7 @@ import {
 import Ajax from 'core/ajax';
 import Notify from 'core/notification';
 import Log from 'core/log';
+import {addIconToContainer} from 'core/loadingicon';
 import {
     exception as displayException
 } from 'core/notification';
@@ -113,16 +114,10 @@ function clickSetup(contextid, Selectors, isExemplar) {
             "key": isExemplar ? "exemplarempty" : "sampleresponseempty",
             "component": 'qtype_aitext'
         },
-        {
-            "key": "loading",
-            "component": 'moodle'
-        },
-
     ]).done(function(s) {
         var i = 0;
         strings.responsetester = s[i++];
         strings.sampleresponseempty = s[i++];
-        strings.loading = s[i++];
     });
     document.querySelector(Selectors.button).addEventListener('click', () => {
         const sampleresponse = document.querySelector(Selectors.response);
@@ -143,16 +138,20 @@ function clickSetup(contextid, Selectors, isExemplar) {
         // Clear any previous evaluation, including an exemplar warning.
         sampleresponseeval.innerHTML = '';
         // Put  spinner in place.
-        spinner.innerHTML = '<span class="loading-icon icon-no-margin">';
-        spinner.innerHTML += ' <i class="fa fa-spinner fa-spin fa-3x fa-fw"" title="' + strings.loading +
-            '" role="img" aria-label="' + strings.loading + '"></i>';
-        spinner.innerHTML += '</span>';
+        spinner.innerHTML = '';
+        addIconToContainer(spinner)
+            .then((icon) => icon.find('.icon').addClass('iconsize-big'))
+            .catch(displayException);
 
         spinner.classList.remove('hide');
+
+        // Strip the {{purpose}} annotation so only the real answer is graded.
+        const responsetext = sampleresponse.value.replace(/\{\{[^}]*\}\}/g, '').replace(/^\s+/, '');
+
         Ajax.call([{
             methodname: 'qtype_aitext_fetch_ai_grade',
             args: {
-                response: sampleresponse.value,
+                response: responsetext,
                 defaultmark: defaultmark.value,
                 prompt: aiprompt.value,
                 marksscheme: marksscheme.value,
