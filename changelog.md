@@ -1,5 +1,55 @@
 ### Moodle AIText question type
 
+## Unreleased
+
+With the Tool AI System (tool_aiconnect) backend, the model selected on a question is now used for its requests. Previously it was saved but ignored, and every request used the first model in the tool_aiconnect settings.
+https://github.com/marcusgreen/moodle-qtype_aitext/pull/107
+
+A "Generate sample responses" button in the Response Tester asks the AI for a spread of sample responses, from excellent down to weak, based on the question text, AI prompt and mark scheme, and adds them to the sample response fields. The first is always a random nonsense string so the marking guide can be checked against garbage input. The number box next to the button sets how many are created (up to 20). Existing sample responses are kept, and generation works even when every sample response has been deleted. The admin setting "Enable generate sample responses" (off by default) controls whether the button is shown.
+
+## Release 2.2.0 Dec 2026
+
+Teachers can now add an exemplar response to each question. It is used by "Fill in correct responses" when previewing, and shown to students as the right answer when the quiz review options include "Right answer". The exemplar can be evaluated in the Response Tester like a sample response, and a warning is shown if it scores below full marks, so teachers can check that the AI prompt and mark scheme reward it.
+
+An exemplar response that scores full marks may not always do so, for example if the AI model used for evaluation is changed. Evaluate the exemplar again after changing the model, prompt or mark scheme. The admin setting "Enable exemplar response" (on by default) hides the field when off; existing exemplars are kept but not used.
+https://github.com/marcusgreen/moodle-qtype_aitext/pull/105
+
+Student answers are converted to plain text consistently before being sent to the AI, and spellcheck output now displays answer text safely. Thanks to Paola Maneggia and the ByCS team.
+https://github.com/marcusgreen/moodle-qtype_aitext/pull/86
+
+Fixed responses being dropped from the AI prompt with libxml2 2.14+. Thanks to Paola Maneggia.
+https://github.com/marcusgreen/moodle-qtype_aitext/pull/102
+
+Added examples/examples.xml with ten tagged example questions.
+
+## Release 2.1.2 Oct 2026
+
+Answers submitted from the Moodle App now include their format, so line breaks are kept when the answer is displayed. Previously the format was dropped, which also caused an "Undefined array key answerformat" warning.
+https://github.com/marcusgreen/moodle-qtype_aitext/pull/98
+
+Fixed "Call to undefined method response_generate_text::get_model_used()" when grading with the Moodle core AI subsystem on Moodle 4.5. The method only exists from Moodle 5.0, so on 4.5 the [[model]] disclaimer placeholder falls back to the configured model.
+https://github.com/marcusgreen/moodle-qtype_aitext/issues/96
+
+CI now also tests against Moodle 4.5 (MOODLE_405_STABLE, PHP 8.1, PostgreSQL), with tests fixed to pass there. Thanks to daniel221722 for reporting the 4.5 issue behind both of these changes.
+https://github.com/marcusgreen/moodle-qtype_aitext/pull/97
+
+The student's answer shown in the "Edit spellcheck" dialog is now escaped, so markup in an answer can no longer run in the grader's browser. Thanks to Peter Mayer and the ByCS team.
+https://github.com/marcusgreen/moodle-qtype_aitext/pull/94
+
+Fixed the default JSON prompt, which had a missing quote that caused AI responses to fail to decode, leaving questions in "Requires grading". Thanks to Adam Jenkins.
+https://github.com/marcusgreen/moodle-qtype_aitext/pull/93
+
+The AI disclaimer is now translated into the user's current language.
+https://github.com/marcusgreen/moodle-qtype_aitext/issues/72
+
+Moodle XML exports now record the AIText plugin version. Thanks to Norbert Forster for the suggestion.
+
+The Response Tester is now expanded and Response options collapsed by default on the editing form.
+
+Added examples/imageinterpretation.xml with eight image interpretation questions.
+
+The live AI request test now calls a real provider when an API key is configured, and is skipped otherwise.
+
 ## Release 2.1.1 Oct 2026
 
 Now supports Moodle 5.3 (tested against MOODLE_503_STABLE).

@@ -1,5 +1,8 @@
 name: Moodle plugin CI
-on: [push, pull_request]
+on:
+  push:
+    branches: [main]
+  pull_request:
 
 jobs:
   test:
@@ -7,7 +10,7 @@ jobs:
 
     services:
       postgres:
-        image: postgres:13
+        image: public.ecr.aws/docker/library/postgres:13
         env:
           POSTGRES_USER: 'postgres'
           POSTGRES_HOST_AUTH_METHOD: 'trust'
@@ -15,7 +18,7 @@ jobs:
           - 5432:5432
         options: --health-cmd pg_isready --health-interval 10s --health-timeout 5s --health-retries 3
       mariadb:
-        image: mariadb:11.4
+        image: public.ecr.aws/docker/library/mariadb:11.4
         env:
           MARIADB_ALLOW_EMPTY_ROOT_PASSWORD: "true"
           MYSQL_CHARACTER_SET_SERVER: "utf8mb4"
@@ -29,6 +32,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - php: '8.1'
+            moodle-branch: 'MOODLE_405_STABLE'
+            database: 'pgsql'
           - php: '8.3'
             moodle-branch: 'MOODLE_503_STABLE'
             database: 'mariadb'

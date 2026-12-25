@@ -150,6 +150,7 @@ class qtype_aitext extends question_type {
         $options->graderinfoformat = $formdata->graderinfo['format'];
         $options->responsetemplate = $formdata->responsetemplate['text'];
         $options->responsetemplateformat = $formdata->responsetemplate['format'];
+        $options->exemplar = $formdata->exemplar ?? '';
 
         $DB->update_record('qtype_aitext', $options);
         $DB->delete_records('qtype_aitext_sampleresponses', ['question' => $formdata->id]);
@@ -173,7 +174,10 @@ class qtype_aitext extends question_type {
     protected function initialise_question_instance(question_definition $question, $questiondata) {
         parent::initialise_question_instance($question, $questiondata);
         /**@var qtype_aitext_question  $question */
-        $question->responseformat = $questiondata->options->responseformat;
+        // The 'noinline' format was removed and has no renderer. Questions from old
+        // versions, backups or Moodle XML files may still use it, so treat it as plain text.
+        $question->responseformat = $questiondata->options->responseformat === 'noinline'
+            ? 'plain' : $questiondata->options->responseformat;
         $question->responsefieldlines = $questiondata->options->responsefieldlines;
         $question->minwordlimit = $questiondata->options->minwordlimit;
         $question->maxwordlimit = $questiondata->options->maxwordlimit;
@@ -183,6 +187,7 @@ class qtype_aitext extends question_type {
         $question->responsetemplateformat = $questiondata->options->responsetemplateformat;
         $question->aiprompt = $questiondata->options->aiprompt;
         $question->markscheme = $questiondata->options->markscheme;
+        $question->exemplar = $questiondata->options->exemplar ?? '';
         parent::get_question_options($question);
         $question->sampleresponses = $this->get_sampleresponses($question);
 
@@ -203,7 +208,7 @@ class qtype_aitext extends question_type {
      */
     public function get_sampleresponses($question) {
         global $DB;
-        $sampleresponses = $DB->get_records('qtype_aitext_sampleresponses', ['question' => $question->id]);
+        $sampleresponses = $DB->get_records('qtype_aitext_sampleresponses', ['question' => $question->id], 'id ASC');
         return $sampleresponses;
     }
 
@@ -313,6 +318,7 @@ class qtype_aitext extends question_type {
             'markscheme',
             'model',
             'spellcheck',
+            'exemplar',
         ];
     }
     /**
@@ -379,7 +385,6 @@ class qtype_aitext extends question_type {
     public function export_to_xml($question, qformat_xml $format, $extra = null) {
         $fs = get_file_storage();
         $textfields = $this->get_text_fields();
-        ;
         $formatfield = '/^(' . implode('|', $textfields) . ')format$/';
         $fields = $this->extra_question_fields();
         array_shift($fields); // Remove table name.
@@ -409,6 +414,7 @@ class qtype_aitext extends question_type {
             $output .= '      <response>' . $format->xml_escape($sampleresponse->response) . "</response>\n";
             $output .= "     </sampleresponse>\n";
         }
+        $output .= '    <!-- AI Text version:' . get_config('qtype_aitext', 'version') . " -->\n";
         return $output;
     }
     /**
@@ -441,20 +447,28 @@ class qtype_aitext extends question_type {
         }
         return '';
     }
+
     /**
      * The name this question should appear as in the create new question
      * dropdown.
      *
-     * When using local_ai_manager the availability ai
-     * is controlled by the tenant setting.
+     * When using local_ai_manager, availability depends on whether the
+     * current tenant is allowed to use the AI manager.
      *
-     * @return mixed
+     * @return string
      */
     public function menu_name() {
-        if (get_config('qtype_aitext', 'backend') === 'local_ai_manager' && class_exists('\local_ai_manager\local\tenant')) {
-            $tenant = \core\di::get(\local_ai_manager\local\tenant::class);
-            if (!$tenant->is_tenant_allowed()) {
-                return '';
+        if (get_config('qtype_aitext', 'backend') === 'local_ai_manager') {
+            if (method_exists('\local_ai_manager\ai_manager_utils', 'is_tenant_allowed')) {
+                if (!\local_ai_manager\ai_manager_utils::is_tenant_allowed()) {
+                    return '';
+                }
+            } else if (class_exists('\local_ai_manager\local\tenant')) {
+                // Fallback for older versions of local_ai_manager which do not provide ai_manager_utils::is_tenant_allowed().
+                $tenant = \core\di::get(\local_ai_manager\local\tenant::class);
+                if (!$tenant->is_tenant_allowed()) {
+                    return '';
+                }
             }
         }
         return parent::menu_name();

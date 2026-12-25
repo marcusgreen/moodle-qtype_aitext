@@ -23,8 +23,9 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-
 defined('MOODLE_INTERNAL') || die();
+
+use qtype_aitext\response_formatter;
 
 require_once($CFG->dirroot . '/question/type/questionbase.php');
 
@@ -68,6 +69,11 @@ class qtype_aitext_question extends question_graded_automatically {
      */
     public $modelused = null;
 
+    /**
+     * Set by live PHPUnit tests to bypass the test stub and call the real LLM.
+     * @var bool
+     */
+    public static bool $livetest = false;
 
     /**
      * Options including from sampleanswers table
@@ -120,6 +126,13 @@ class qtype_aitext_question extends question_graded_automatically {
      * @var string
      */
     public $markscheme;
+
+    /**
+     * Exemplar response, used for "Fill in correct responses"
+     * and shown as the right answer in review.
+     * @var string
+     */
+    public $exemplar = '';
 
     /** @var int */
     public $defaultmark;
@@ -186,6 +199,13 @@ class qtype_aitext_question extends question_graded_automatically {
         }
 
         // Everything else (deferredfeedback, deferredcbm, anything unknown) → deferred adapter.
+        // Use the queued adapter instead when it is installed and enabled, so responses are graded by a background task.
+        if (
+            class_exists(\qbehaviour_queued_for_aitext\helper::class)
+            && \qbehaviour_queued_for_aitext\helper::is_enabled()
+        ) {
+            return question_engine::make_behaviour('queued_for_aitext', $qa, $preferredbehaviour);
+        }
         return question_engine::make_behaviour('deferred_for_aitext', $qa, $preferredbehaviour);
     }
 
@@ -249,7 +269,7 @@ class qtype_aitext_question extends question_graded_automatically {
      */
     public function perform_request(string $prompt, string $purpose = 'feedback'): string {
         $this->modelused = null;
-        if (defined('BEHAT_SITE_RUNNING') || (defined('PHPUNIT_TEST') && PHPUNIT_TEST)) {
+        if (!self::$livetest && (defined('BEHAT_SITE_RUNNING') || (defined('PHPUNIT_TEST') && PHPUNIT_TEST))) {
             $this->modelused = 'test';
             return "AI Feedback";
         }
@@ -291,11 +311,15 @@ class qtype_aitext_question extends question_graded_automatically {
                     throw new moodle_exception('err_retrievingfeedback', 'qtype_aitext');
                 }
             }
-            $this->modelused = $llmresponse->get_model_used();
+            // The get_model_used() method was added in Moodle 5.0 (MDL-83154).
+            $this->modelused = method_exists($llmresponse, 'get_model_used')
+                ? $llmresponse->get_model_used()
+                : null;
             return $responsedata['generatedcontent'];
         } else if ($backend == 'tool_aimanager') {
             if (class_exists('\tool_aiconnect\ai\ai')) {
-                $ai = new tool_aiconnect\ai\ai();
+                // Use the model selected for this question, or the tool_aiconnect default if none is set.
+                $ai = new tool_aiconnect\ai\ai($this->model !== '' ? $this->model : null);
                 $llmresponse = $ai->prompt_completion($prompt);
                 $this->modelused = $llmresponse['response']['model'] ?? null;
                 return $llmresponse['response']['choices'][0]['message']['content'];
@@ -316,7 +340,7 @@ class qtype_aitext_question extends question_graded_automatically {
      * @throws moodle_exception
      */
     private function get_spellchecking(array $response): string {
-        $fullaiprompt = $this->build_full_ai_spellchecking_prompt($response['answer']);
+        $fullaiprompt = $this->build_full_ai_spellchecking_prompt($response);
         $response = $this->perform_request($fullaiprompt, 'feedback');
         return $response;
     }
@@ -349,7 +373,7 @@ class qtype_aitext_question extends question_graded_automatically {
         }
 
         $fullaiprompt = $this->build_full_ai_prompt(
-            $response['answer'],
+            $response,
             $this->aiprompt,
             $this->defaultmark,
             $this->markscheme
@@ -383,13 +407,13 @@ class qtype_aitext_question extends question_graded_automatically {
      *
      * Uses the structured template system. Also used by the prompt tester in the editing form.
      *
-     * @param string $response The student's response text.
+     * @param array $response The student's response data (expects keys 'answer' and optionally 'answerformat').
      * @param string $aiprompt The grading instructions from the question.
      * @param float $defaultmark The maximum achievable score.
      * @param string $markscheme The marking criteria.
      * @return string The complete prompt ready to send to the AI.
      */
-    public function build_full_ai_prompt($response, $aiprompt, $defaultmark, $markscheme): string {
+    public function build_full_ai_prompt(array $response, $aiprompt, $defaultmark, $markscheme): string {
         return $this->build_template_prompt($response, $aiprompt, $defaultmark, $markscheme);
     }
 
@@ -400,13 +424,13 @@ class qtype_aitext_question extends question_graded_automatically {
      * - Standard mode: Uses the admin-configured template with {{placeholders}}.
      * - Expert mode: If aiprompt contains {{response}}, it becomes the complete template.
      *
-     * @param string $response The student's response text.
+     * @param array $response The student's response data (expects keys 'answer' and optionally 'answerformat').
      * @param string $aiprompt The grading instructions from the question.
      * @param float $defaultmark The maximum achievable score.
      * @param string $markscheme The marking criteria.
      * @return string The complete prompt with all placeholders replaced.
      */
-    private function build_template_prompt(string $response, string $aiprompt, float $defaultmark, string $markscheme): string {
+    private function build_template_prompt(array $response, string $aiprompt, float $defaultmark, string $markscheme): string {
         $template = get_config('qtype_aitext', 'prompttemplate');
         if (empty($template)) {
             $template = get_string('defaultprompttemplate', 'qtype_aitext');
@@ -428,6 +452,14 @@ class qtype_aitext_question extends question_graded_automatically {
 
         $cleanedaiprompt = $this->clean_legacy_tags($aiprompt);
 
+        // Convert the student's response to the text sent to the AI (format-aware, entity-decoding,
+        // with code preserved and delimited by Markdown fences). See
+        // response_formatter::to_feedback_text().
+        $responsetext = response_formatter::to_feedback_text(
+            $response['answer'] ?? '',
+            $response['answerformat'] ?? FORMAT_HTML
+        );
+
         // Expert mode: {{response}} in aiprompt makes it the complete template.
         $isexpertmode = strpos($cleanedaiprompt, '{{response}}') !== false;
 
@@ -436,7 +468,7 @@ class qtype_aitext_question extends question_graded_automatically {
             $expertreplacement = [
                 '{{questiontext}}' => strip_tags($this->questiontext ?? ''),
                 '{{markscheme}}' => $markschemetext,
-                '{{response}}' => strip_tags($response),
+                '{{response}}' => $responsetext,
                 '{{language}}' => $language,
                 '{{role}}' => trim($roleprompt),
             ];
@@ -447,7 +479,7 @@ class qtype_aitext_question extends question_graded_automatically {
                 '{{questiontext}}' => strip_tags($this->questiontext ?? ''),
                 '{{aiprompt}}' => trim($cleanedaiprompt),
                 '{{markscheme}}' => $markschemetext,
-                '{{response}}' => strip_tags($response),
+                '{{response}}' => $responsetext,
                 '{{language}}' => $language,
             ];
             $prompt = str_replace(array_keys($replacements), array_values($replacements), $template);
@@ -509,12 +541,16 @@ class qtype_aitext_question extends question_graded_automatically {
     /**
      * Build the full ai spellchecking prompt.
      *
-     * @param string $response
+     * @param array $response The student's response data (expects keys 'answer' and optionally 'answerformat').
      * @return string
      * @throws coding_exception
      */
-    public function build_full_ai_spellchecking_prompt(string $response): string {
-        return get_string('spellcheck_prompt', 'qtype_aitext') . ($response);
+    public function build_full_ai_spellchecking_prompt(array $response): string {
+        $responsetext = response_formatter::to_spellcheck_text(
+            $response['answer'] ?? '',
+            $response['answerformat'] ?? FORMAT_HTML
+        );
+        return get_string('spellcheck_prompt', 'qtype_aitext') . $responsetext;
     }
 
     /**
@@ -537,7 +573,6 @@ class qtype_aitext_question extends question_graded_automatically {
         $contentobject = $this->extract_single_json_object($feedback);
         if (!is_null($contentobject)) {
             $contentobject->feedback = trim($contentobject->feedback);
-            $contentobject->feedback = preg_replace(['/\[\[/', '/\]\]/'], '"', $contentobject->feedback);
         } else {
             $contentobject = new \stdClass();
             $contentobject->feedback = $feedback;
@@ -639,10 +674,14 @@ class qtype_aitext_question extends question_graded_automatically {
             return $text;
         }
 
+        // Use the full language name (e.g. "Eesti" for et) rather than the ISO code, because LLMs do not
+        // reliably map two-letter codes to languages and will otherwise translate into an arbitrary language.
+        $languagename = get_string('thislanguage', 'langconfig');
+
         $cache = cache::make('qtype_aitext', 'stringdata');
         if (($translation = $cache->get(current_language() . '_' . $text)) === false) {
-            $prompt = 'translate "' . $text . '" into ' . current_language() .
-                    'Only return the exact text, do not wrap it in other text.';
+            $prompt = 'translate "' . $text . '" into ' . $languagename .
+                    '. Only return the exact text, do not wrap it in other text.';
             $translation = $this->perform_request($prompt, 'translate');
             $translation = trim($translation, '"');
             $cache->set(current_language() . '_' . $text, $translation);
@@ -680,9 +719,10 @@ class qtype_aitext_question extends question_graded_automatically {
     public function summarise_response(array $response) {
         $output = null;
         if (isset($response['answer'])) {
+            $defaultformat = str_contains($this->responseformat, 'editor') ? FORMAT_HTML : FORMAT_PLAIN;
             $output .= question_utils::to_plain_text(
                 $response['answer'],
-                $response['answerformat'],
+                $response['answerformat'] ?? $defaultformat,
                 ['para' => false]
             );
         }
@@ -709,12 +749,20 @@ class qtype_aitext_question extends question_graded_automatically {
     }
 
     /**
-     * There is no one correct response for this quesiton type
-     * so return null.
+     * Return the exemplar response, if one has been set, in the
+     * format expected by the response field. There is no single
+     * correct response, so return null when there is no exemplar
+     * or the exemplar feature is disabled.
      * @return array|null
      */
     public function get_correct_response() {
-        return null;
+        if (!get_config('qtype_aitext', 'enable_exemplar') || trim((string) $this->exemplar) === '') {
+            return null;
+        }
+        if (str_contains((string) $this->responseformat, 'editor')) {
+            return ['answer' => text_to_html($this->exemplar), 'answerformat' => FORMAT_HTML];
+        }
+        return ['answer' => $this->exemplar, 'answerformat' => FORMAT_PLAIN];
     }
 
     /**

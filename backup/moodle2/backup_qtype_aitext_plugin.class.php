@@ -58,7 +58,7 @@ class backup_qtype_aitext_plugin extends backup_qtype_plugin {
         $aitext = new backup_nested_element('aitext', ['id'], [
                 'aiprompt', 'markscheme', 'sampleanswer', 'responseformat', 'responsefieldlines', 'minwordlimit', 'maxwordlimit',
                 'graderinfo', 'graderinfoformat', 'responsetemplate', 'model',
-                'responsetemplateformat', 'maxbytes', 'spellcheck']);
+                'responsetemplateformat', 'maxbytes', 'spellcheck', 'exemplar']);
 
         $sampleresponses = new backup_nested_element('sampleresponses');
         $sampleresponse = new backup_nested_element('sampleresponse', ['id'], ['question', 'response']);
@@ -78,7 +78,8 @@ class backup_qtype_aitext_plugin extends backup_qtype_plugin {
         // Set source to populate the data.
         $sampleresponse->set_source_table(
             'qtype_aitext_sampleresponses',
-            ['question' => backup::VAR_PARENTID]
+            ['question' => backup::VAR_PARENTID],
+            'id ASC'
         );
 
         // Don't need to annotate ids nor files.

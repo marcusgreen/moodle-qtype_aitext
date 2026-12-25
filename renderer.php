@@ -25,6 +25,8 @@
 
 defined('MOODLE_INTERNAL') || die();
 
+use qtype_aitext\response_formatter;
+
 require_once($CFG->dirroot . '/question/type/aitext/format_base_renderer.php');
 require_once($CFG->dirroot . '/question/type/aitext/format_editor_renderer.php');
 require_once($CFG->dirroot . '/question/type/aitext/format_plain_renderer.php');
@@ -68,7 +70,6 @@ class qtype_aitext_renderer extends qtype_renderer {
 
         if (empty($options->readonly)) {
             $answer = $responseoutput->response_area_input(
-                'answer',
                 $qa,
                 $step,
                 $question->responsefieldlines,
@@ -76,7 +77,6 @@ class qtype_aitext_renderer extends qtype_renderer {
             );
         } else {
             $answer = $responseoutput->response_area_read_only(
-                'answer',
                 $qa,
                 $step,
                 $question->responsefieldlines,
@@ -155,6 +155,12 @@ class qtype_aitext_renderer extends qtype_renderer {
 
     /**
      * Extract plain text from the response for use in the spellcheck diff.
+     *
+     * Uses the same format-aware conversion that built the text sent to the AI
+     * (see \qtype_aitext\response_formatter::to_spellcheck_text()): prose is reduced to plain text
+     * (character-changing formatting neutralised) while any code is kept verbatim and fenced. This
+     * keeps both sides of the spellcheck diff consistent, since both are reduced identically.
+     *
      * @param question_attempt $qa
      * @return string
      */
@@ -163,14 +169,19 @@ class qtype_aitext_renderer extends qtype_renderer {
         $answer = $answerstep->get_qt_var('answer');
         $answerformat = $answerstep->get_qt_var('answerformat') ?? FORMAT_HTML;
         return $answer ?
-            content_to_text(html_entity_decode($answer), $answerformat) : null;
+            response_formatter::to_spellcheck_text($answer, $answerformat) : null;
     }
 
     /**
      * Reduce the spellcheck text to plain text suitable for char-by-char diffs in JS.
      *
-     * Both the AI-generated value (_spellcheckresponse)and the teacher-edited value (spellcheckedit)
-     * are in FORMAT_PLAIN format. Any html contained is stripped down to plain text by content_to_text.
+     * Both values are treated as plain text (FORMAT_PLAIN), i.e. returned verbatim (only trimmed):
+     *  - The teacher-edited value (spellcheckedit) is produced by an editor that is forced to
+     *    FORMAT_PLAIN (with PARAM_TEXT); note that its format is not persisted, only the text is.
+     *  - The AI-generated value (_spellcheckresponse) is the raw LLM output. The model is given the
+     *    student answer that has *already* been normalised by response_formatter::to_spellcheck_text()
+     *    (prose reduced to plain text, code kept verbatim and fenced) and is asked to reproduce it
+     *    1:1 with spelling fixed, so its output is that same plain text.
      *
      * @param question_attempt $qa the question attempt.
      * @return string plain text spellcheck content.
@@ -178,10 +189,10 @@ class qtype_aitext_renderer extends qtype_renderer {
     protected function get_spellchecked_response(question_attempt $qa): string {
         $teacheredit = $qa->get_last_behaviour_var('spellcheckedit');
         if ($teacheredit !== null) {
-            return content_to_text($teacheredit, FORMAT_PLAIN);
+            return response_formatter::to_spellcheck_text($teacheredit, FORMAT_PLAIN);
         }
         $ai = $qa->get_last_behaviour_var('_spellcheckresponse') ?? '';
-        return content_to_text(html_entity_decode($ai), FORMAT_HTML);
+        return response_formatter::to_spellcheck_text($ai, FORMAT_PLAIN);
     }
 
     /**
@@ -203,11 +214,8 @@ class qtype_aitext_renderer extends qtype_renderer {
 
                 $prompt = $qa->get_last_behaviour_var('_aiprompt');
 
-                // Clean the prompt so no script/JS can be injected, while keeping safe HTML.
-                $prompt = format_text($prompt, FORMAT_HTML, [
-                    'context' => $options->context ?? $this->page->context,
-                    'noclean' => false,
-                ]);
+                // Clean the prompt so no script/JS can be injected.
+                $prompt = format_text($prompt, FORMAT_PLAIN);
 
                 $showprompt  = '<br /><button id="showprompt" class="rounded">';
                 $showprompt .= get_string('showprompt', 'qtype_aitext') . '</button>';
@@ -215,14 +223,46 @@ class qtype_aitext_renderer extends qtype_renderer {
 
                 // Store the modified feedback in a variable.
                 $feedback = $comment . $showprompt;
-                return $feedback;
+                return $feedback . $this->right_answer($qa, $options);
             }
 
             // Return the comment if it exists, otherwise empty string.
-            return $comment ?? '';
+            return ($comment ?? '') . $this->right_answer($qa, $options);
         }
 
-        return '';
+        return $this->right_answer($qa, $options);
+    }
+
+    /**
+     * Wrap the exemplar response in the standard right answer container,
+     * when the display options allow the right answer to be shown.
+     *
+     * @param question_attempt $qa
+     * @param question_display_options $options
+     * @return string HTML fragment.
+     */
+    protected function right_answer(question_attempt $qa, question_display_options $options): string {
+        if (!$options->rightanswer) {
+            return '';
+        }
+        return html_writer::nonempty_tag('div', $this->correct_response($qa), ['class' => 'rightanswer']);
+    }
+
+    /**
+     * Display the exemplar response as the right answer.
+     *
+     * @param question_attempt $qa
+     * @return string HTML fragment.
+     */
+    protected function correct_response(question_attempt $qa) {
+        $question = $qa->get_question();
+        if ($question->get_correct_response() === null) {
+            return '';
+        }
+        // The exemplar is typed in a plain textarea and has no file area.
+        $exemplar = format_text($question->exemplar, FORMAT_PLAIN, ['para' => false]);
+        // Plain text is not wrapped in a paragraph, so keep the label and exemplar in separate blocks.
+        return html_writer::div(get_string('exemplarrightanswer', 'qtype_aitext')) . html_writer::div($exemplar);
     }
 
     /**
@@ -351,7 +391,7 @@ class qtype_aitext_renderer extends qtype_renderer {
         $divoptions['data-answer'] = $response;
         $collapsiblecontent .= html_writer::tag(
             'div',
-            $response,
+            s($response),
             $divoptions,
         );
 

@@ -22,6 +22,7 @@
  * @copyright  2024 Marcus Green
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 defined('MOODLE_INTERNAL') || die();
 
 $string['acceptedfiletypes'] = 'Accepted file types';
@@ -37,6 +38,9 @@ $string['answerfiles'] = 'Answer files';
 $string['answertext'] = 'Answer text';
 $string['attachmentsoptional'] = 'Attachments are optional';
 $string['automatic_spellcheck'] = 'Automatic spellcheck';
+$string['automatic_spellcheck_help'] = 'When enabled, the AI reproduces the student answer with only the spelling corrected, and the differences are shown to the grader.
+
+Spellchecking targets prose. Code is passed through unchanged where it can be detected (in HTML answers). In plain-text answers instead, code cannot be distinguished from prose. If you expect students to answer with code, consider turning this off.';
 $string['backends'] = 'AI back end systems';
 $string['backends_text'] = 'Core AI system was introduced with Moodle 4.5, Local AI System is from https://github.com/mebis-lp/moodle-local_ai_manager and Tool AI System is from https://github.com/marcusgreen/moodle-tool_aiconnect';
 $string['cachedef_stringdata'] = 'Cachedef stringdata';
@@ -67,8 +71,12 @@ $string['deletesample'] = 'Delete sample';
 $string['deprecated'] = '(Deprecated - use prompt template instead)';
 $string['disclaimer'] = 'Disclaimer';
 $string['disclaimer_setting'] = 'Text appended to each response indicating feedback is from a Large Language Model and not a human. Use {{model}} to insert the name of the model that generated the feedback.';
+$string['enable_exemplar'] = 'Enable exemplar response';
+$string['enable_exemplar_setting'] = 'When enabled, teachers can add an exemplar response to each question. It is used by "Fill in correct responses" when previewing, and shown as the right answer when the quiz review options allow it. When disabled, the field is hidden and existing exemplar responses are kept but not used.';
 $string['enable_expertmode'] = 'Enable expert mode';
 $string['enable_expertmode_setting'] = 'When enabled, shows the "Expert mode template" button in the question editing form, allowing teachers to use the expert mode prompt template.';
+$string['enable_gentestresponses'] = 'Enable generate sample responses';
+$string['enable_gentestresponses_setting'] = 'When enabled, the question edit form has a "Generate sample responses" button that asks the AI to write sample responses of varied quality for testing the marking guide. Each use makes an AI request.';
 $string['err_invalidbackend'] = 'Err invalidbackend;';
 $string['err_maxminmismatch'] = 'Maximum word limit must be greater than minimum word limit';
 $string['err_maxwordlimit'] = 'Maximum word limit is enabled but is not set';
@@ -80,12 +88,24 @@ $string['err_parammissing'] = 'Invalid parameters. Make sure you have a sample a
 $string['err_retrievingfeedback'] = 'Error retrieving feedback from the AI system: {$a}';
 $string['err_retrievingfeedback_checkconfig'] = 'Unable to retrieve feedback. AI System Configuration might be wrong, contact your Administrator.';
 $string['err_retrievingtranslation'] = 'Error retrieving translation: {$a}';
+$string['exemplar'] = 'Exemplar response';
+$string['exemplar_help'] = 'An example of a strong response to this question. It is used by "Fill in correct responses" when previewing, and is shown to students as the right answer when the quiz review options include "Right answer". Use the evaluate button to check that the AI prompt and mark scheme give it full marks.';
+$string['exemplarbelowfull'] = 'The exemplar response scored {$a->marks} out of {$a->max}. Check the AI prompt and mark scheme, or the exemplar response.';
+$string['exemplarempty'] = 'Make sure that you have an AI prompt and exemplar response before testing.';
+$string['exemplareval'] = 'Exemplar response evaluation';
+$string['exemplarevaluate'] = 'Evaluate exemplar response';
+$string['exemplarrightanswer'] = 'An exemplar response is:';
 $string['expertmodeconfirm'] = 'This will replace the current prompt with the expert mode template.<br><br><strong>What is expert mode?</strong><br>In expert mode, you have full control over the entire AI prompt. The central template is ignored and your prompt is sent directly to the AI.<br><br><strong>Available placeholders:</strong><ul><li><code>{{response}}</code> - The student\'s answer (required to activate expert mode)</li><li><code>{{questiontext}}</code> - The question text</li><li><code>{{markscheme}}</code> - The grading criteria</li><li><code>{{language}}</code> - The user\'s language for the response</li><li><code>{{role}}</code> - The role description from the central template (currently: <em>"{$a}"</em>)</li></ul><strong>Note:</strong> The <code>{{role}}</code> placeholder inserts the role prompt defined in the central template. You can either use this placeholder or write your own role description directly in your prompt.<br><br>Continue?';
 $string['formateditor'] = 'HTML editor';
 $string['formateditorfilepicker'] = 'HTML editor with file picker';
 $string['formatmonospaced'] = 'Plain text, monospaced font';
-$string['formatnoinline'] = 'No online text';
 $string['formatplain'] = 'Plain text';
+$string['gentestresponses'] = 'Generate sample responses';
+$string['gentestresponses_help'] = 'Ask the AI to generate a spread of varied-quality sample responses based on the current question text, prompt and mark scheme, and add them to the sample response fields below. The first response is always a random nonsense string so the marking guide can be checked against garbage input; the rest range from excellent down to poor. This is a developer aid for testing the marking guide at every quality level.';
+$string['gentestresponsesdisabled'] = 'Generating sample responses is disabled by the site administrator.';
+$string['gentestresponsesfailed'] = 'The AI did not return any usable sample responses. Try again.';
+$string['gentestresponsesinvalid'] = 'Add question text, an AI prompt and a default mark greater than 0 before generating sample responses.';
+$string['gentestresponseswritten'] = 'Sample responses added: {$a}';
 $string['get_llmmfeedback'] = 'Get LLM feedback';
 $string['graderinfo'] = 'Information for graders';
 $string['graderinfoheader'] = 'Grader information';
@@ -106,6 +126,7 @@ $string['minwordlimitboundary'] = 'This question requires a response of at least
 $string['model'] = 'Model';
 $string['nlines'] = '{$a} lines';
 $string['nomarkscheme'] = 'No mark scheme provided. Set marks to null.';
+$string['numtestresponses'] = 'Number of sample responses to generate';
 $string['pluginname'] = 'AI Text';
 $string['pluginname_help'] = 'In response to a question, the respondent enters text. A response template may be provided. Responses are given a preliminary grade by an AI system (e.g. ChatGPT) then can be graded manually.';
 $string['pluginname_link'] = 'question/type/AI Text';
@@ -138,7 +159,7 @@ $string['responsetemplate_help'] = 'Any text entered here will be displayed in t
 $string['responsetemplateheader'] = 'Response template';
 $string['responsetester'] = 'Response Tester';
 $string['responsetesthelp'] = 'Response test help';
-$string['responsetesthelp_help'] = 'When the form is saved only the test response is saved, not the value returned by the LLM';
+$string['responsetesthelp_help'] = 'Evaluate responses with the current AI prompt and mark scheme. When the form is saved the exemplar and sample responses are saved, but not the evaluations returned by the LLM.';
 $string['responsetests'] = 'Test output from multiple responses';
 $string['roleprompt'] = 'Role prompt';
 $string['roleprompt_setting'] = 'The system role description for the AI. This tells the AI what role it should take when grading.';
@@ -154,7 +175,6 @@ $string['spellcheck_student_anser_desc'] = 'This is the original student\'s answ
 $string['spellcheckedit'] = 'Edit spellcheck';
 $string['spellcheckeditor'] = 'Edit the ai based spellcheck';
 $string['spellchecktoggle'] = 'Spellcheck feedback';
-$string['testresponses'] = 'Test responses';
 $string['thedefaultmarksscheme'] = 'Deduct a point from the total score for each grammar or spelling mistake.';
 $string['thedefaultprompt'] = 'Explain if there is anything wrong with the grammar and spelling in the text.';
 $string['toolaimanager'] = 'Tool AI manager';
