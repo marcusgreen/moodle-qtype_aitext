@@ -99,6 +99,7 @@ The main fields are:
 | **Mark scheme** | Optional. How marks are awarded. Without one, the LLM is told not to award marks and only gives feedback. Administrators can make it required. |
 | **Model** | Only shown with the Tool AI manager back end and more than one model configured. |
 | **Automatic spellcheck** | Also asks the LLM for a spelling-corrected version of the response, which the teacher can review and edit. |
+| **Exemplar response** | Optional. An example of a strong response. It is used by **Fill in correct responses** when previewing, and shown to students as the right answer when the quiz review options allow it. See [Exemplar response](#exemplar-response). |
 | **Response Tester** | Sample responses you can send to the LLM while editing, to check the feedback and marks it gives. See [Testing a question](#testing-a-question). |
 | **Response options** | Response format (plain text, HTML editor or monospaced), the size of the answer box, and optional minimum and maximum word limits. |
 
@@ -108,10 +109,30 @@ To start from a working question rather than a blank form, import the [example q
 
 ## Example questions
 
-The plugin ships with two sets of examples in the `examples` folder:
+The plugin ships with three sets of examples in the `examples` folder:
 
+- `examples.xml`: ten short questions on everyday school subjects to import into a question bank (see [General examples](#general-examples))
 - `imageinterpretation.xml`: eight image-interpretation questions to import into a question bank
 - `four_quizzes.mbz`: a demo course with four ready-made quizzes (see [Demo course](#demo-course-four-quizzes))
+
+### General examples
+
+`examples/examples.xml` contains ten questions, each worth 3 to 6 marks, with an AI prompt, a mark scheme and three sample responses for the Response Tester. Each question is tagged with its subject, topic and level, so they are easy to find in the question bank.
+
+| Question | Subject | Tags |
+|---|---|---|
+| The future tense | English | grammar, esl |
+| Subject verb agreement | English | grammar, esl |
+| Polite request | English | functional-language, esl |
+| Range and mode | Maths | statistics, gcse |
+| Percentage decrease | Maths | percentages, gcse |
+| Aerobic respiration | Biology | respiration, gcse |
+| The heart | Biology | circulatory-system, gcse |
+| Secondary storage | Computing | hardware, gcse |
+| Fetch decode execute | Computing | cpu, gcse |
+| Binary numbers | Computing | data-representation, gcse |
+
+Import it the same way as the image interpretation questions below.
 
 ### Image interpretation questions
 
@@ -206,6 +227,40 @@ The **Response Tester** section of the editing form holds sample responses. Clic
 
 Add a sample response for each mark band, including at least one weak or incorrect answer, then adjust the AI prompt and mark scheme until the results are what you expect. LLM output varies from run to run, so evaluate each sample more than once.
 
+The Response Tester is expanded when the editing form opens. Sample responses are saved with the question, but the evaluations are not.
+
+### Generate sample responses
+
+Writing a sample response for every mark band takes time. If the site administrator has turned on **Enable generate sample responses**, the Response Tester has a **Generate sample responses** button that asks the AI to write them for you, based on the current question text, AI prompt and mark scheme.
+
+1. Fill in the question text, the AI prompt, the default mark and, ideally, the mark scheme.
+2. In the number box next to the button, enter how many sample responses you want (4 by default, up to 20).
+3. Click **Generate sample responses**. The form reloads with the new samples added, without saving the question.
+
+![The Generate sample responses button with the number box set to 4, the message "Sample responses added: 4", and the first two generated samples: a nonsense string and an excellent answer, each starting with a note in double curly brackets](images/generate-sample-responses.png)
+
+The first sample is always a random nonsense string, such as `k3Xq9vB`, to check that the AI gives no marks for garbage. The rest range from an excellent answer down to a weak one. Each generated sample starts with a note in double curly brackets saying what it is meant to test, for example `{{Weak answer, expected few marks}}`. The note is ignored when the sample is evaluated, so only the answer is sent to the AI.
+
+Generated samples fill empty sample response fields first, and extra fields are added for any that do not fit. Existing sample responses are never replaced. Check the generated samples before relying on them: the AI writes what it thinks a weak or strong answer looks like, which may not match your students.
+
+Each click sends a request to the AI, so it is charged like any other request.
+
+### Exemplar response
+
+The **Exemplar response** is an example of a strong answer, saved with the question. It is used in three ways:
+
+- **Fill in correct responses** in the question preview fills the answer box with the exemplar.
+- Students see it as the right answer when the quiz **Review options** include **Right answer**.
+- It can be evaluated in the Response Tester like a sample response. If it scores less than full marks, a warning suggests checking the AI prompt and mark scheme, or the exemplar itself.
+
+In this example the exemplar uses the present tense instead of the future, so it scores 1 out of 3 and the warning is shown:
+
+![The exemplar response "Next weekend I go to the beach with my friends." evaluated at 1 out of 3, with the AI's feedback and a warning that the exemplar scored below full marks](images/exemplar-warning.png)
+
+A full-marks result is not permanent. A change of model, prompt or mark scheme can change the score, so evaluate the exemplar again after any of these changes.
+
+The exemplar field is shown when the **Enable exemplar response** setting is on, which it is by default. If an administrator turns it off, the field is hidden, and existing exemplars are kept but not used.
+
 ### Preview and the full prompt
 
 When you preview a question and submit a response, the feedback includes a **Show prompt** button. It shows the complete prompt that was sent to the LLM, which is the quickest way to understand why the LLM responded as it did.
@@ -289,8 +344,10 @@ Site administrators can find these settings at `admin/settings.php?section=qtype
 |---|---|
 | **AI prompt** | The default AI prompt for new questions. |
 | **Marks scheme** | The default mark scheme for new questions. |
-| **Disclaimer** | Text added to every piece of feedback to show it came from an AI. `{{model}}` is replaced with the model name. The default is `(Response provided by an AI System: {{model}})`. |
-| **Enable expert mode** | Shows the **Use expert mode template** button on the editing form. |
+| **Disclaimer** | Text added to every piece of feedback to show it came from an AI. `{{model}}` is replaced with the model name. The default is `(Response provided by an AI System: {{model}})`. On Moodle 4.5 with the core AI subsystem, the model that answered is not reported, so the configured model name is shown instead. |
+| **Enable expert mode** | Shows the **Use expert mode template** button on the editing form. Off by default. |
+| **Enable exemplar response** | Shows the **Exemplar response** field on the editing form. On by default. See [Exemplar response](#exemplar-response). |
+| **Enable generate sample responses** | Shows the **Generate sample responses** button in the Response Tester. Off by default, because each use makes an AI request. See [Generate sample responses](#generate-sample-responses). |
 | **JSON prompt** | Tells the LLM to return its result as JSON with feedback and marks. Change it with care, because AI Text relies on this format. |
 | **Prompt template** | The structure of the prompt, using the placeholders `{{role}}`, `{{questiontext}}`, `{{aiprompt}}`, `{{markscheme}}`, `{{response}}` and `{{language}}`. |
 | **Role prompt** | Who the LLM should act as, for example "an experienced teacher who evaluates student answers fairly and constructively". It applies to every question on the site. |
