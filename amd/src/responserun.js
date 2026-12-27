@@ -28,6 +28,7 @@ import {
 import Ajax from 'core/ajax';
 import Notify from 'core/notification';
 import Log from 'core/log';
+import {addIconToContainer} from 'core/loadingicon';
 import {exception as displayException} from 'core/notification';
 
 /**
@@ -177,11 +178,9 @@ const bindEvaluate = (contextid, selectors, isExemplar) => {
     get_strings([
         {key: 'responsetester', component: 'qtype_aitext'},
         {key: isExemplar ? 'exemplarempty' : 'sampleresponseempty', component: 'qtype_aitext'},
-        {key: 'loading', component: 'moodle'},
     ]).then(function(s) {
         strings.responsetester = s[0];
         strings.responseempty = s[1];
-        strings.loading = s[2];
         return true;
     }).catch(displayException);
 
@@ -198,9 +197,10 @@ const bindEvaluate = (contextid, selectors, isExemplar) => {
         sampleresponseeval.innerHTML = '';
         // Put spinner in place.
         if (spinner) {
-            spinner.innerHTML = '<span class="loading-icon icon-no-margin">' +
-                '<i class="fa fa-spinner fa-spin fa-3x fa-fw" title="' + strings.loading +
-                '" role="img" aria-label="' + strings.loading + '"></i></span>';
+            spinner.innerHTML = '';
+            addIconToContainer(spinner)
+                .then((icon) => icon.find('.icon').addClass('iconsize-big'))
+                .catch(displayException);
             spinner.classList.remove('hide');
         }
 

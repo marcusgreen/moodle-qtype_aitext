@@ -30,6 +30,9 @@
   * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
   */
 class qtype_aitext_edit_form extends question_edit_form {
+    /** @var int number of the sample response that repeat_elements() is cloning. */
+    protected $sampleno = 0;
+
     /**
      * Add aitext specific form fields for editing
      *
@@ -142,57 +145,59 @@ class qtype_aitext_edit_form extends question_edit_form {
         }
         $mform->setType('exemplar', PARAM_RAW);
 
-        // Developer aid: ask the AI to generate a spread of varied-quality test responses
-        // and add them to the sample response fields below (nonsense string first). The number
-        // box next to the button sets how many responses are created. The JS posts the
-        // responses back through the hidden field and no-submit button so the form itself
-        // builds the rows; see add_generated_responses().
-        $mform->addElement('hidden', 'generatedresponses', '');
-        $mform->setType('generatedresponses', PARAM_RAW);
-        $gengroup = [
-            $mform->createElement(
-                'button',
-                'gentestresponsesbtn',
-                get_string('gentestresponses', 'qtype_aitext'),
-                ['id' => 'id_gentestresponsesbtn']
-            ),
-            $mform->createElement(
-                'text',
-                'numtestresponses',
+        if (get_config('qtype_aitext', 'enable_gentestresponses')) {
+            // Developer aid: ask the AI to generate a spread of varied-quality test responses
+            // and add them to the sample response fields below (nonsense string first). The number
+            // box next to the button sets how many responses are created. The JS posts the
+            // responses back through the hidden field and no-submit button so the form itself
+            // builds the rows; see add_generated_responses().
+            $mform->addElement('hidden', 'generatedresponses', '');
+            $mform->setType('generatedresponses', PARAM_RAW);
+            $gengroup = [
+                $mform->createElement(
+                    'button',
+                    'gentestresponsesbtn',
+                    get_string('gentestresponses', 'qtype_aitext'),
+                    ['id' => 'id_gentestresponsesbtn']
+                ),
+                $mform->createElement(
+                    'text',
+                    'numtestresponses',
+                    '',
+                    [
+                        'id'        => 'id_numtestresponses',
+                        'size'      => 2,
+                        'maxlength' => 2,
+                        'title'     => get_string('numtestresponses', 'qtype_aitext'),
+                    ]
+                ),
+                $mform->createElement(
+                    'submit',
+                    'gentestresponsesadd',
+                    get_string('gentestresponses', 'qtype_aitext'),
+                    [
+                        'id' => 'id_gentestresponsesadd',
+                        // Like the repeat "Delete" buttons: skip client validation so a
+                        // form with empty required fields can still add the responses.
+                        'data-skip-validation' => 1,
+                        'data-no-submit' => 1,
+                        'onclick' => 'skipClientValidation = true;',
+                    ],
+                    false,
+                    ['customclassoverride' => 'd-none']
+                ),
+            ];
+            $mform->addGroup($gengroup, 'gentestresponsesgroup', get_string('gentestresponses', 'qtype_aitext'), ' ', false);
+            $mform->setType('numtestresponses', PARAM_INT);
+            $mform->setDefault('numtestresponses', 4);
+            $mform->addHelpButton('gentestresponsesgroup', 'gentestresponses', 'qtype_aitext');
+            $mform->addElement(
+                'static',
+                'gentestresponsesstatus',
                 '',
-                [
-                    'id'        => 'id_numtestresponses',
-                    'size'      => 2,
-                    'maxlength' => 2,
-                    'title'     => get_string('numtestresponses', 'qtype_aitext'),
-                ]
-            ),
-            $mform->createElement(
-                'submit',
-                'gentestresponsesadd',
-                get_string('gentestresponses', 'qtype_aitext'),
-                [
-                    'id' => 'id_gentestresponsesadd',
-                    // Like the repeat "Delete" buttons: skip client validation so a
-                    // form with empty required fields can still add the responses.
-                    'data-skip-validation' => 1,
-                    'data-no-submit' => 1,
-                    'onclick' => 'skipClientValidation = true;',
-                ],
-                false,
-                ['customclassoverride' => 'd-none']
-            ),
-        ];
-        $mform->addGroup($gengroup, 'gentestresponsesgroup', get_string('gentestresponses', 'qtype_aitext'), ' ', false);
-        $mform->setType('numtestresponses', PARAM_INT);
-        $mform->setDefault('numtestresponses', 4);
-        $mform->addHelpButton('gentestresponsesgroup', 'gentestresponses', 'qtype_aitext');
-        $mform->addElement(
-            'static',
-            'gentestresponsesstatus',
-            '',
-            '<div id="id_gentestresponsesstatus"></div>'
-        );
+                '<div id="id_gentestresponsesstatus"></div>'
+            );
+        }
 
         // Grade every sample response in turn and compare the AI marks with the expected marks.
         // The tolerance is only used for this comparison and is not saved.
@@ -223,6 +228,7 @@ class qtype_aitext_edit_form extends question_edit_form {
         $evaloptions = ['cols' => 50, 'rows' => 5, 'disabled' => 'disabled' ];
         $repeatarray = [
             $mform->createElement('static', 'spinner', '', '<div class =" col-md-9" id="id_spinner"></div>'),
+            // The label is replaced with a numbered one in repeat_elements_fix_clone().
             $mform->createElement('textarea', 'sampleresponses', get_string('sampleresponse', 'qtype_aitext'), $answeroptions),
             $mform->createElement('text', 'expectedmarks', get_string('expectedmark', 'qtype_aitext'), ['size' => 12]),
             // Wrap the evaluation output in the same grid column width as Moodle form items (label + element pattern).
@@ -252,6 +258,8 @@ class qtype_aitext_edit_form extends question_edit_form {
         $samplecount = $this->get_sample_count();
         $mform->registerNoSubmitButton('delete');
         $mform->registerNoSubmitButton('gentestresponsesadd');
+        // Numbering restarts here; repeat_elements_fix_clone() counts the rows as they are cloned.
+        $this->sampleno = 0;
         $this->repeat_elements(
             $repeatarray,
             $samplecount,
@@ -327,7 +335,9 @@ class qtype_aitext_edit_form extends question_edit_form {
         $PAGE->requires->js_call_amd('qtype_aitext/responserun', 'init', [$this->context->id]);
 
         // Generate-test-responses button handler.
-        $PAGE->requires->js_call_amd('qtype_aitext/generatetests', 'init', [$this->context->id]);
+        if (get_config('qtype_aitext', 'enable_gentestresponses')) {
+            $PAGE->requires->js_call_amd('qtype_aitext/generatetests', 'init', [$this->context->id]);
+        }
 
         // Initialize expert mode template button.
         $experttemplate = get_config('qtype_aitext', 'prompttemplate');
@@ -339,6 +349,26 @@ class qtype_aitext_edit_form extends question_edit_form {
             $roleprompt = get_string('defaultroleprompt', 'qtype_aitext');
         }
         $PAGE->requires->js_call_amd('qtype_aitext/expertmode', 'init', [$experttemplate, $roleprompt]);
+    }
+
+    /**
+     * Number the sample responses by position.
+     *
+     * repeat_elements() only clones the rows that have not been deleted, so counting
+     * them here keeps the numbers in sequence when a sample is deleted. Its own {no}
+     * placeholder uses the row index, which would leave gaps.
+     *
+     * @param int $i the index of this element.
+     * @param HTML_QuickForm_element $elementclone
+     * @param array $namecloned array of names
+     */
+    #[\Override]
+    public function repeat_elements_fix_clone($i, $elementclone, &$namecloned) {
+        if ($elementclone->getName() === 'sampleresponses') {
+            $this->sampleno++;
+            $elementclone->setLabel(get_string('sampleresponsenumber', 'qtype_aitext', $this->sampleno));
+        }
+        parent::repeat_elements_fix_clone($i, $elementclone, $namecloned);
     }
 
     /**
@@ -396,6 +426,9 @@ class qtype_aitext_edit_form extends question_edit_form {
      */
     protected function add_generated_responses(): void {
         $mform = $this->_form;
+        if (!$mform->elementExists('generatedresponses')) {
+            return;
+        }
         $raw = $this->optional_param('generatedresponses', '', PARAM_RAW);
         // Never echo the posted responses back, so they are only added once.
         $mform->setConstant('generatedresponses', '');

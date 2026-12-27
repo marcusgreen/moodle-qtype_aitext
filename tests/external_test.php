@@ -37,6 +37,20 @@ final class external_test extends \advanced_testcase {
         parent::setUp();
         // The external class includes lib/externallib.php, which needs process isolation.
         require_once($CFG->dirroot . '/question/type/aitext/classes/external.php');
+        $this->resetAfterTest();
+        set_config('enable_gentestresponses', 1, 'qtype_aitext');
+    }
+
+    /**
+     * Nothing is generated when the admin setting is off.
+     */
+    public function test_disabled_setting_is_rejected(): void {
+        set_config('enable_gentestresponses', 0, 'qtype_aitext');
+        $result = $this->generate();
+
+        $this->assertFalse($result->status);
+        $this->assertSame(get_string('gentestresponsesdisabled', 'qtype_aitext'), $result->message);
+        $this->assertSame([], $result->responses);
     }
 
     /**
@@ -102,7 +116,7 @@ final class external_test extends \advanced_testcase {
         $this->assertCount(1, $result->responses);
         $this->assertStringStartsWith('{{expected: 0/', $result->responses[0]);
         $this->assertStringContainsString('Random nonsense string', $result->responses[0]);
-        $this->assertSame(get_string('gentestresponseswritten', 'qtype_aitext', 1), $result->message);
+        $this->assertSame('', $result->message);
     }
 
     /**

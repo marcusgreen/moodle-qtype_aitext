@@ -2,12 +2,17 @@
 
 ## Unreleased
 
+Each sample response in the Response Tester can now have an expected mark, saved with the question and included in backups and Moodle XML exports. An "Evaluate all" button grades every sample response in turn and compares the AI marks with the expected marks, showing how many were within the tolerance set next to the button, the average difference and the largest difference. Generated sample responses show the mark the AI aimed for as a suggestion in the expected mark field, which the teacher types in if they agree; the nonsense string gets an expected mark of 0.
+
+Sample responses in the Response Tester are numbered (Sample response 1, Sample response 2, and so on). The numbers stay in sequence when a sample is deleted. Fixed the Evaluate buttons not working after a sample response was deleted.
+
+## Release 2.3.0 Dec 2026
+
+A "Generate sample responses" button in the Response Tester asks the AI for a spread of sample responses, from excellent down to weak, based on the question text, AI prompt and mark scheme, and adds them to the sample response fields. The first is always a random nonsense string so the marking guide can be checked against garbage input. The number box next to the button sets how many are created (up to 20). Existing sample responses are kept, and generation works even when every sample response has been deleted. The admin setting "Enable generate sample responses" (off by default) controls whether the button is shown.
+https://github.com/marcusgreen/moodle-qtype_aitext/pull/109
+
 With the Tool AI System (tool_aiconnect) backend, the model selected on a question is now used for its requests. Previously it was saved but ignored, and every request used the first model in the tool_aiconnect settings.
 https://github.com/marcusgreen/moodle-qtype_aitext/pull/107
-
-A "Generate sample responses" button in the Response Tester asks the AI for a spread of sample responses, from excellent down to weak, based on the question text, AI prompt and mark scheme, and adds them to the sample response fields. The first is always a random nonsense string so the marking guide can be checked against garbage input. The number box next to the button sets how many are created (up to 20). Existing sample responses are kept, and generation works even when every sample response has been deleted.
-
-Each sample response in the Response Tester can now have an expected mark, saved with the question and included in backups and Moodle XML exports. An "Evaluate all" button grades every sample response in turn and compares the AI marks with the expected marks, showing how many were within the tolerance set next to the button, the average difference and the largest difference. Generated sample responses show the mark the AI aimed for as a suggestion in the expected mark field, which the teacher types in if they agree; the nonsense string gets an expected mark of 0.
 
 ## Release 2.2.0 Dec 2026
 

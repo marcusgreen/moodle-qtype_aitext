@@ -44,21 +44,24 @@ final class edit_aitext_form_test extends \advanced_testcase {
      * Build the edit form for a new question as if the given data had been posted, and render it.
      *
      * @param array $post the posted form data
+     * @param bool $enabled whether the generate sample responses setting is on
      * @return string the rendered form
      */
-    private function render_posted_form(array $post): string {
-        return $this->make_form($post)->render();
+    private function render_posted_form(array $post, bool $enabled = true): string {
+        return $this->make_form($post, $enabled)->render();
     }
 
     /**
      * Build the edit form for a new question as if the given data had been posted.
      *
      * @param array $post the posted form data
+     * @param bool $enabled whether the generate sample responses setting is on
      * @return \qtype_aitext_edit_form
      */
-    private function make_form(array $post): \qtype_aitext_edit_form {
+    private function make_form(array $post, bool $enabled = true): \qtype_aitext_edit_form {
         global $PAGE, $USER;
         $this->resetAfterTest();
+        set_config('enable_gentestresponses', (int) $enabled, 'qtype_aitext');
         $this->setAdminUser();
         $PAGE->set_url('/question/bank/editquestion/question.php');
 
@@ -105,6 +108,51 @@ final class edit_aitext_form_test extends \advanced_testcase {
             $rows[(int) $idx] = html_entity_decode(trim($matches[2][$i]), ENT_QUOTES);
         }
         return $rows;
+    }
+
+    /**
+     * Sample responses are numbered in sequence, skipping deleted rows.
+     *
+     * @dataProvider numbering_provider
+     * @param array $deleted posted delete-hidden values, keyed by row index
+     */
+    public function test_sample_responses_are_numbered_in_sequence(array $deleted): void {
+        $html = $this->render_posted_form([
+            'option_repeats' => 4,
+            'sampleresponses' => ['A', 'B', 'C', 'D'],
+            'delete-hidden' => $deleted,
+        ]);
+
+        $count = 4 - count($deleted);
+        preg_match_all('~<label[^>]*for="id_sampleresponses_\d+"[^>]*>\s*Sample response (\d+)\s*</label>~', $html, $matches);
+        $this->assertSame(array_map('strval', range(1, $count)), $matches[1]);
+    }
+
+    /**
+     * Deleted rows for the numbering test.
+     *
+     * @return array
+     */
+    public static function numbering_provider(): array {
+        return [
+            'none deleted' => [[]],
+            'middle deleted' => [[1 => 1]],
+            'first and last deleted' => [[0 => 1, 3 => 1]],
+        ];
+    }
+
+    /**
+     * With the setting off there is no button and posted responses are ignored.
+     */
+    public function test_disabled_setting_hides_button_and_ignores_responses(): void {
+        $html = $this->render_posted_form([
+            'option_repeats' => 2,
+            'sampleresponses' => ['', ''],
+            'generatedresponses' => json_encode(['First']),
+        ], false);
+
+        $this->assertStringNotContainsString('id_gentestresponsesbtn', $html);
+        $this->assertSame([0 => '', 1 => ''], $this->sample_rows($html));
     }
 
     /**

@@ -23,10 +23,9 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-import {get_strings} from 'core/str';
 import Ajax from 'core/ajax';
-import Notify from 'core/notification';
 import Log from 'core/log';
+import {addIconToContainer} from 'core/loadingicon';
 import {exception as displayException} from 'core/notification';
 
 export const init = (contextid) => {
@@ -36,70 +35,36 @@ export const init = (contextid) => {
     }
     const status = document.getElementById('id_gentestresponsesstatus');
 
-    const strings = {};
-    get_strings([
-        {key: 'responsetester', component: 'qtype_aitext'},
-        {key: 'gentestresponsesempty', component: 'qtype_aitext'},
-        {key: 'loading', component: 'moodle'},
-    ]).then(function(s) {
-        strings.responsetester = s[0];
-        strings.gentestresponsesempty = s[1];
-        strings.loading = s[2];
-        return true;
-    }).catch(displayException);
-
     btn.addEventListener('click', () => {
-        const questiontextElem = document.getElementById('id_questiontext');
-        const questiontext = questiontextElem ? questiontextElem.value : '';
-        const aiprompt = document.getElementById('id_aiprompt');
-        const marksscheme = document.getElementById('id_markscheme');
-        const defaultmark = document.getElementById('id_defaultmark');
-        const numbox = document.getElementById('id_numtestresponses');
-        let numresponses = numbox ? parseInt(numbox.value, 10) : 4;
-        if (!numresponses || numresponses < 1) {
-            numresponses = 4;
-        }
+        // The server clamps the count and rejects empty question text or prompt.
+        const numresponses = parseInt(document.getElementById('id_numtestresponses').value, 10) || 4;
 
-        // Editor markup such as <p>&nbsp;</p> counts as empty question text.
-        const plainquestion = new DOMParser().parseFromString(questiontext, 'text/html').body.textContent.trim();
-        if (!aiprompt || aiprompt.value.trim() === '' || plainquestion === '') {
-            Notify.alert(strings.responsetester, strings.gentestresponsesempty);
-            return;
-        }
-
-        if (status) {
-            status.innerHTML = '<span class="loading-icon icon-no-margin">' +
-                '<i class="fa fa-spinner fa-spin fa-2x fa-fw" title="' + strings.loading +
-                '" role="img" aria-label="' + strings.loading + '"></i></span>';
-        }
+        status.innerHTML = '';
+        addIconToContainer(status)
+            .then((icon) => icon.find('.icon').addClass('iconsize-medium'))
+            .catch(displayException);
 
         Ajax.call([{
             methodname: 'qtype_aitext_generate_test_responses',
             args: {
-                questiontext: questiontext,
-                prompt: aiprompt.value,
-                marksscheme: marksscheme ? marksscheme.value : '',
-                defaultmark: defaultmark ? defaultmark.value : 0,
+                questiontext: document.getElementById('id_questiontext').value,
+                prompt: document.getElementById('id_aiprompt').value,
+                marksscheme: document.getElementById('id_markscheme').value,
+                defaultmark: document.getElementById('id_defaultmark').value,
                 contextid: contextid,
                 numresponses: numresponses,
             },
-        }])[0].then(function(response) {
+        }])[0].then((response) => {
             Log.debug(response);
-            const responses = response.responses || [];
-            if (response.status && responses.length) {
+            if (response.status) {
                 // The page reloads with the new rows and its own status message.
-                addResponses(responses);
-                return true;
-            }
-            if (status) {
-                const cls = response.status ? 'text-success' : 'text-danger';
-                status.innerHTML = '<span class="' + cls + '">' + response.message + '</span>';
+                addResponses(response.responses);
+            } else {
+                status.innerHTML = '<span class="text-danger">' + response.message + '</span>';
             }
             return true;
-        }).catch(error => {
-            if (status) {
-                status.innerHTML = '';
-            }
+        }).catch((error) => {
+            status.innerHTML = '';
             displayException(error);
         });
     });

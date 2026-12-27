@@ -201,14 +201,7 @@ class qtype_aitext_external extends external_api {
             'numresponses' => $numresponses,
         ] = self::validate_parameters(
             self::generate_test_responses_parameters(),
-            [
-                'questiontext' => $questiontext,
-                'prompt'       => $prompt,
-                'marksscheme'  => $marksscheme,
-                'defaultmark'  => $defaultmark,
-                'contextid'    => $contextid,
-                'numresponses' => $numresponses,
-            ]
+            compact('questiontext', 'prompt', 'marksscheme', 'defaultmark', 'contextid', 'numresponses')
         );
 
         // Keep the count sane: at least one response, capped so a stray value cannot
@@ -219,16 +212,17 @@ class qtype_aitext_external extends external_api {
         self::validate_context($context);
         require_capability('mod/quiz:grade', $context);
 
+        $fail = fn($key) => (object) ['status' => false, 'message' => get_string($key, 'qtype_aitext'), 'responses' => []];
+        if (!get_config('qtype_aitext', 'enable_gentestresponses')) {
+            return $fail('gentestresponsesdisabled');
+        }
+
         // Without question text the AI can only guess what is being asked. Check before
         // escaping, as editor markup such as <p>&nbsp;</p> would otherwise look like text.
         $plainquestion = html_entity_decode(strip_tags($questiontext), ENT_QUOTES, 'UTF-8');
         $plainquestion = trim(str_replace("\u{00A0}", ' ', $plainquestion));
         if ($plainquestion === '' || trim($prompt) === '' || $defaultmark <= 0) {
-            return (object) [
-                'status'    => false,
-                'message'   => get_string('gentestresponsesinvalid', 'qtype_aitext'),
-                'responses' => [],
-            ];
+            return $fail('gentestresponsesinvalid');
         }
 
         // Match the sanitisation used by fetch_ai_grade so "this<that" style text survives.
@@ -259,18 +253,15 @@ class qtype_aitext_external extends external_api {
             $raw = $aiquestion->perform_request($genprompt);
             $airesponses = self::parse_test_responses($raw, $airequested);
             if (empty($airesponses)) {
-                return (object) [
-                    'status'    => false,
-                    'message'   => get_string('gentestresponsesfailed', 'qtype_aitext'),
-                    'responses' => [],
-                ];
+                return $fail('gentestresponsesfailed');
             }
             $responses = array_merge($responses, $airesponses);
         }
 
         return (object) [
             'status'    => true,
-            'message'   => get_string('gentestresponseswritten', 'qtype_aitext', count($responses)),
+            // The form reports how many rows it filled once the page reloads.
+            'message'   => '',
             'responses' => $responses,
         ];
     }
@@ -287,16 +278,9 @@ class qtype_aitext_external extends external_api {
      * @return string[] trimmed, non-empty sample responses in order
      */
     protected static function parse_test_responses(string $raw, int $limit): array {
-        $parts = preg_split('/^\s*-{5,}\s*$/m', (string) $raw);
-        $responses = [];
-        foreach ($parts as $part) {
-            // Keep the samples plain text: drop any HTML the AI may have added.
-            $part = trim(strip_tags($part));
-            if ($part !== '') {
-                $responses[] = $part;
-            }
-        }
-        return array_slice($responses, 0, $limit);
+        // Keep the samples plain text: drop any HTML the AI may have added.
+        $parts = array_map(fn($part) => trim(strip_tags($part)), preg_split('/^\s*-{5,}\s*$/m', $raw));
+        return array_slice(array_filter($parts, 'strlen'), 0, $limit);
     }
 
     /**
@@ -315,7 +299,7 @@ class qtype_aitext_external extends external_api {
         string $prompt,
         string $marksscheme,
         int $defaultmark,
-        int $numresponses = 4
+        int $numresponses
     ): string {
         $marksscheme = trim($marksscheme) === '' ? get_string('nomarkscheme', 'qtype_aitext') : $marksscheme;
         return <<<PROMPT
@@ -353,10 +337,8 @@ For example (for two responses):
 {{expected: 1/{$defaultmark}. Weak answer that only names the topic}}
 <poor response>
 
-Apart from the {{...}} comment line, do not include any headings, labels, grades or
-explanations inside the response bodies. Write everything in plain text only: do not
-use any HTML tags or markdown formatting. Output only the samples separated by the
------ delimiter.
+Output only the samples and delimiters, in plain text with no HTML or markdown, and
+nothing in the response bodies besides the {{...}} comment line and the answer.
 PROMPT;
     }
 
