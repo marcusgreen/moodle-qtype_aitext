@@ -101,6 +101,37 @@ final class edit_aitext_form_test extends \advanced_testcase {
     }
 
     /**
+     * Sample responses are numbered in sequence, skipping deleted rows.
+     *
+     * @dataProvider numbering_provider
+     * @param array $deleted posted delete-hidden values, keyed by row index
+     */
+    public function test_sample_responses_are_numbered_in_sequence(array $deleted): void {
+        $html = $this->render_posted_form([
+            'option_repeats' => 4,
+            'sampleresponses' => ['A', 'B', 'C', 'D'],
+            'delete-hidden' => $deleted,
+        ]);
+
+        $count = 4 - count($deleted);
+        preg_match_all('~<label[^>]*for="id_sampleresponses_\d+"[^>]*>\s*Sample response (\d+)\s*</label>~', $html, $matches);
+        $this->assertSame(array_map('strval', range(1, $count)), $matches[1]);
+    }
+
+    /**
+     * Deleted rows for the numbering test.
+     *
+     * @return array
+     */
+    public static function numbering_provider(): array {
+        return [
+            'none deleted' => [[]],
+            'middle deleted' => [[1 => 1]],
+            'first and last deleted' => [[0 => 1, 3 => 1]],
+        ];
+    }
+
+    /**
      * With the setting off there is no button and posted responses are ignored.
      */
     public function test_disabled_setting_hides_button_and_ignores_responses(): void {
