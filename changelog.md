@@ -1,5 +1,9 @@
 ### Moodle AIText question type
 
+## Unreleased
+
+Sample responses in the Response Tester are numbered (Sample response 1, Sample response 2, and so on). The numbers stay in sequence when a sample is deleted. Fixed the Evaluate buttons not working after a sample response was deleted.
+
 ## Release 2.3.0 Dec 2026
 
 A "Generate sample responses" button in the Response Tester asks the AI for a spread of sample responses, from excellent down to weak, based on the question text, AI prompt and mark scheme, and adds them to the sample response fields. The first is always a random nonsense string so the marking guide can be checked against garbage input. The number box next to the button sets how many are created (up to 20). Existing sample responses are kept, and generation works even when every sample response has been deleted. The admin setting "Enable generate sample responses" (off by default) controls whether the button is shown.

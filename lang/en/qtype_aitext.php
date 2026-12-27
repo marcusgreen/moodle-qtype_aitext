@@ -168,6 +168,7 @@ $string['sampleresponse_help'] = 'The sample response can be used to test how th
 $string['sampleresponseempty'] = 'Make sure that you have an AI prompt and sample response before testing.';
 $string['sampleresponseeval'] = 'Sample response evaluation';
 $string['sampleresponseevaluate'] = 'Evaluate sample response';
+$string['sampleresponsenumber'] = 'Sample response {$a}';
 $string['showprompt'] = 'Show prompt';
 $string['spellcheck_editor_desc'] = 'This is the text in which the spelling mistakes have been corrected by AI. You can edit this suggested correction.';
 $string['spellcheck_prompt'] = 'Reproduce the text 1:1. Give no feedback!. But correct all spelling mistakes in the following text: ';

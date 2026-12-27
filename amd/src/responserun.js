@@ -74,15 +74,16 @@ export const init = (contextid) => {
             Log.debug('No eval div found for index ' + idx);
         }
     });
-    const elementcount = document.querySelectorAll("[id^='id_sampleresponsebtn_']");
-    for (let i = 0; i < elementcount.length; i++) {
+    // Use each button's own index: deleting a sample leaves gaps in the indexes.
+    document.querySelectorAll("[id^='id_sampleresponsebtn_']").forEach((button) => {
+        const i = button.id.replace('id_sampleresponsebtn_', '');
         clickSetup(contextid, {
             button: '#id_sampleresponsebtn_' + i,
             response: '#id_sampleresponses_' + i,
             output: '#id_responseeval_' + i,
             spinner: '#fitem_id_spinner_' + i + ' #id_spinner',
         }, false);
-    }
+    });
 
     // The exemplar is only on the form when the enable_exemplar setting is on.
     if (document.querySelector('#id_exemplarbtn')) {
