@@ -335,7 +335,7 @@ class qtype_aitext_renderer extends qtype_renderer {
         context $context,
         string $uniqid
     ) {
-        global $USER;
+        global $USER, $CFG;
         $htmlfragment = "";
         $spellcheckareaid = 'aitext_spellcheck_area_' . $uniqid;
         $spellcheckeditbuttonid = 'aitext_spellcheckedit_' . $uniqid;
