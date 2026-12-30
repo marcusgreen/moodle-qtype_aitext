@@ -335,7 +335,7 @@ class qtype_aitext_renderer extends qtype_renderer {
         context $context,
         string $uniqid
     ) {
-        global $USER;
+        global $USER, $CFG;
         $htmlfragment = "";
         $spellcheckareaid = 'aitext_spellcheck_area_' . $uniqid;
         $spellcheckeditbuttonid = 'aitext_spellcheckedit_' . $uniqid;
@@ -362,15 +362,18 @@ class qtype_aitext_renderer extends qtype_renderer {
             ['class' => 'expanded-icon icon-no-margin'],
         );
 
+        // Set data-toggle attribute based on Bootstrap version.
+        $toggleattribute = ((int) $CFG->branch) < 500 ? 'data-toggle' : 'data-bs-toggle';
+
         $togglelink = html_writer::link(
             '#' . $collapseid,
             $expandedicon . $collapsedicon . get_string('spellchecktoggle', 'qtype_aitext'),
             [
-                'data-bs-toggle' => 'collapse',
+                $toggleattribute => 'collapse',
                 'aria-expanded' => 'true',
                 'aria-controls' => $collapseid,
                 'role' => 'button',
-                'class' => 'btn-outline-primary icons-collapse-expand my-3',
+                'class' => 'btn btn-outline-primary icons-collapse-expand my-3',
             ]
         );
 
