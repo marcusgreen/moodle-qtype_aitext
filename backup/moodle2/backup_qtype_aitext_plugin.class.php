@@ -61,7 +61,7 @@ class backup_qtype_aitext_plugin extends backup_qtype_plugin {
                 'responsetemplateformat', 'maxbytes', 'spellcheck', 'exemplar']);
 
         $sampleresponses = new backup_nested_element('sampleresponses');
-        $sampleresponse = new backup_nested_element('sampleresponse', ['id'], ['question', 'response']);
+        $sampleresponse = new backup_nested_element('sampleresponse', ['id'], ['question', 'response', 'expectedmark']);
 
         $pluginwrapper->add_child($sampleresponses);
         $sampleresponses->add_child($sampleresponse);

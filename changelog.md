@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+Each sample response in the Response Tester can now have an expected mark, saved with the question and included in backups and Moodle XML exports. An "Evaluate all" button grades every sample response in turn and compares the AI marks with the expected marks, showing how many were within the tolerance set next to the button, the average difference and the largest difference. Generated sample responses show the mark the AI aimed for as a suggestion in the expected mark field, which the teacher types in if they agree; the nonsense string gets an expected mark of 0.
+
 Sample responses in the Response Tester are numbered (Sample response 1, Sample response 2, and so on). The numbers stay in sequence when a sample is deleted. Fixed the Evaluate buttons not working after a sample response was deleted.
 
 ## Release 2.3.0 Dec 2026

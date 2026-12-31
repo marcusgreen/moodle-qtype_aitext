@@ -86,7 +86,11 @@ class restore_qtype_aitext_plugin extends restore_qtype_plugin {
 
         if (isset($backupdata[$pluginkey]) && isset($backupdata[$pluginkey]['sampleresponses'])) {
             $sampleresponses = $backupdata[$pluginkey]['sampleresponses']['sampleresponse'];
-            $questiondata->options->sampleresponses = array_map(fn($sr) => (object) $sr, $sampleresponses);
+            // Backups made before expected marks were added have none, which is stored as null.
+            $questiondata->options->sampleresponses = array_map(
+                fn($sr) => (object) array_merge(['expectedmark' => null], $sr),
+                $sampleresponses
+            );
         }
 
         return $questiondata;

@@ -63,7 +63,7 @@ export const init = (contextid) => {
                 status.innerHTML = '<span class="text-danger">' + response.message + '</span>';
             }
             return true;
-        }).fail((error) => {
+        }).catch((error) => {
             status.innerHTML = '';
             displayException(error);
         });

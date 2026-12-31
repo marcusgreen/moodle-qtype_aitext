@@ -154,13 +154,15 @@ class qtype_aitext extends question_type {
 
         $DB->update_record('qtype_aitext', $options);
         $DB->delete_records('qtype_aitext_sampleresponses', ['question' => $formdata->id]);
-        foreach ($formdata->sampleresponses ?? [] as $sr) {
+        foreach ($formdata->sampleresponses ?? [] as $key => $sr) {
             if (trim((string) $sr) === '') {
                 continue;
             }
+            $expectedmark = trim((string) ($formdata->expectedmarks[$key] ?? ''));
             $DB->insert_record('qtype_aitext_sampleresponses', [
                 'question' => $formdata->id,
                 'response' => $sr,
+                'expectedmark' => is_numeric($expectedmark) ? (float) $expectedmark : null,
             ]);
         }
     }
@@ -370,6 +372,7 @@ class qtype_aitext extends question_type {
             $sampleresponses = $data['#']['sampleresponse'];
             foreach ($sampleresponses as $key => $srxml) {
                 $qo->sampleresponses[$key] = $format->getpath($srxml, ['#', 'response', 0, '#'], 0);
+                $qo->expectedmarks[$key] = $format->getpath($srxml, ['#', 'expectedmark', 0, '#'], '');
             }
         }
         return $qo;
@@ -412,6 +415,9 @@ class qtype_aitext extends question_type {
             $output .= "     <sampleresponse>\n";
             $output .= '      <question>' . $format->xml_escape($sampleresponse->question) . "</question>\n";
             $output .= '      <response>' . $format->xml_escape($sampleresponse->response) . "</response>\n";
+            if (isset($sampleresponse->expectedmark)) {
+                $output .= '      <expectedmark>' . (float) $sampleresponse->expectedmark . "</expectedmark>\n";
+            }
             $output .= "     </sampleresponse>\n";
         }
         $output .= '    <!-- AI Text version:' . get_config('qtype_aitext', 'version') . " -->\n";
