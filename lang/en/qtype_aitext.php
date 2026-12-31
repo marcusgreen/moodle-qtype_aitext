@@ -109,6 +109,7 @@ $string['exemplarrightanswer'] = 'An exemplar response is:';
 $string['expectedmark'] = 'Expected mark';
 $string['expectedmarkcompare'] = 'Expected {$a->expected}, AI {$a->actual} (difference {$a->difference})';
 $string['expectedmarksuggested'] = 'Suggested: {$a}';
+$string['expectedmarkuse'] = 'Use';
 $string['expertmodeconfirm'] = 'This will replace the current prompt with the expert mode template.<br><br><strong>What is expert mode?</strong><br>In expert mode, you have full control over the entire AI prompt. The central template is ignored and your prompt is sent directly to the AI.<br><br><strong>Available placeholders:</strong><ul><li><code>{{response}}</code> - The student\'s answer (required to activate expert mode)</li><li><code>{{questiontext}}</code> - The question text</li><li><code>{{markscheme}}</code> - The grading criteria</li><li><code>{{language}}</code> - The user\'s language for the response</li><li><code>{{role}}</code> - The role description from the central template (currently: <em>"{$a}"</em>)</li></ul><strong>Note:</strong> The <code>{{role}}</code> placeholder inserts the role prompt defined in the central template. You can either use this placeholder or write your own role description directly in your prompt.<br><br>Continue?';
 $string['formateditor'] = 'HTML editor';
 $string['formateditorfilepicker'] = 'HTML editor with file picker';

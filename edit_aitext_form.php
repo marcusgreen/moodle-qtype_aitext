@@ -230,7 +230,9 @@ class qtype_aitext_edit_form extends question_edit_form {
             $mform->createElement('static', 'spinner', '', '<div class =" col-md-9" id="id_spinner"></div>'),
             // The label is replaced with a numbered one in repeat_elements_fix_clone().
             $mform->createElement('textarea', 'sampleresponses', get_string('sampleresponse', 'qtype_aitext'), $answeroptions),
-            $mform->createElement('text', 'expectedmarks', get_string('expectedmark', 'qtype_aitext'), ['size' => 12]),
+            $mform->createElement('text', 'expectedmarks', get_string('expectedmark', 'qtype_aitext'), ['size' => 7]),
+            // Filled in by suggest_expected_marks() when the response has an {{expected: ...}} annotation.
+            $mform->createElement('static', 'expectedmarksuggestion', '', ''),
             // Wrap the evaluation output in the same grid column width as Moodle form items (label + element pattern).
             $mform->createElement(
                 'html',
@@ -382,7 +384,7 @@ class qtype_aitext_edit_form extends question_edit_form {
 
     /**
      * Show the mark suggested in a sample response's {{expected: N/M ...}} annotation
-     * as the placeholder of its expected mark field.
+     * below its expected mark field, with a button that copies it into the field.
      *
      * Generated responses carry the mark the AI aimed for. It is only a suggestion:
      * the AI wrote the answer to fit that mark, so comparing its grading against it
@@ -397,10 +399,24 @@ class qtype_aitext_edit_form extends question_edit_form {
                 continue;
             }
             $mark = self::get_suggested_mark((string) $mform->getElementValue("sampleresponses[$i]"));
-            if ($mark !== null) {
-                $suggestion = get_string('expectedmarksuggested', 'qtype_aitext', $mark);
-                $mform->getElement($name)->updateAttributes(['placeholder' => $suggestion, 'title' => $suggestion]);
+            if ($mark === null || !$mform->elementExists("expectedmarksuggestion[$i]")) {
+                continue;
             }
+            $suggestionid = 'id_expectedmarksuggestion_' . $i;
+            $mform->getElement($name)->updateAttributes(['aria-describedby' => $suggestionid]);
+            $mform->getElement("expectedmarksuggestion[$i]")->setText(
+                html_writer::span(
+                    get_string('expectedmarksuggested', 'qtype_aitext', $mark),
+                    'form-text text-muted',
+                    ['id' => $suggestionid]
+                )
+                . html_writer::tag('button', get_string('expectedmarkuse', 'qtype_aitext'), [
+                    'type' => 'button',
+                    'class' => 'btn btn-link p-0 ms-2 ml-2',
+                    'data-aitext-usemark' => $i,
+                    'data-mark' => $mark,
+                ])
+            );
         }
     }
 

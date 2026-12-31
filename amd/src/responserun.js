@@ -356,7 +356,27 @@ const evaluateAll = async(contextid, button, status) => {
     status.appendChild(summary);
 };
 
+/**
+ * Copy a suggested expected mark into its field when its "Use" button is clicked.
+ */
+const setupUseMarkButtons = () => {
+    document.addEventListener('click', (e) => {
+        const button = e.target.closest('[data-aitext-usemark]');
+        if (!button) {
+            return;
+        }
+        const field = document.getElementById('id_expectedmarks_' + button.dataset.aitextUsemark);
+        if (field) {
+            field.value = button.dataset.mark;
+            field.dispatchEvent(new Event('change', {bubbles: true}));
+            field.focus();
+        }
+    });
+};
+
 export const init = (contextid) => {
+    setupUseMarkButtons();
+
     const textareas = Array.from(document.querySelectorAll("[id^='id_sampleresponses_']"));
     Log.debug('Found ' + textareas.length + ' sampleresponses textareas');
 

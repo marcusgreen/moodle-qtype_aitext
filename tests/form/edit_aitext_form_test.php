@@ -197,7 +197,7 @@ final class edit_aitext_form_test extends \advanced_testcase {
     }
 
     /**
-     * The mark in an {{expected: ...}} annotation is shown as a placeholder, not filled in.
+     * The mark in an {{expected: ...}} annotation is shown below the field with a Use button, not filled in.
      */
     public function test_annotated_mark_is_suggested(): void {
         $html = $this->render_posted_form([
@@ -206,11 +206,18 @@ final class edit_aitext_form_test extends \advanced_testcase {
         ]);
 
         $suggested = get_string('expectedmarksuggested', 'qtype_aitext', '4');
-        $this->assertMatchesRegularExpression(
-            '~name="expectedmarks\[0\]"[^>]*placeholder="' . preg_quote($suggested, '~') . '"~',
+        $this->assertStringContainsString(
+            '<span class="form-text text-muted" id="id_expectedmarksuggestion_0">' . $suggested . '</span>',
             $html
         );
-        $this->assertDoesNotMatchRegularExpression('~name="expectedmarks\[1\]"[^>]*placeholder=~', $html);
+        $this->assertMatchesRegularExpression('~data-aitext-usemark="0" data-mark="4"~', $html);
+        $this->assertMatchesRegularExpression(
+            '~name="expectedmarks\[0\]"[^>]*aria-describedby="id_expectedmarksuggestion_0"~',
+            $html
+        );
+        $this->assertDoesNotMatchRegularExpression('~name="expectedmarks\[\d\]"[^>]*placeholder=~', $html);
+        $this->assertStringNotContainsString('id="id_expectedmarksuggestion_1"', $html);
+        $this->assertStringNotContainsString('data-aitext-usemark="1"', $html);
         $this->assertSame([0 => '', 1 => ''], $this->expected_marks($html));
     }
 
